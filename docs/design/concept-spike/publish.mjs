@@ -25,6 +25,12 @@ const pages = ["index.html", "about.html"];
     else if (name === "index.html") pages.push(rel);
   }
 })("work");
+// a visual explanation goes online only once the experience list links to it: a page that is built but not yet linked is still being reviewed
+const linked = readFileSync(join(HERE, "work", "index.html"), "utf8");
+for (let i = pages.length - 1; i >= 0; i--) {
+  const story = pages[i].match(/^work\/([^/]+)\/story\/index\.html$/);
+  if (story && !linked.includes(`href="${story[1]}/story/index.html"`)) { console.log("held back (not linked yet):", pages[i]); pages.splice(i, 1); }
+}
 const DECKS = JSON.parse(readFileSync(join(HERE, "keynotes", "decks.json"), "utf8")).map((d) => d.slug);     // only approved decks are listed there, and only those go online
 for (const page of ["study", "principles", "keynotes", "blog", ...DECKS.map((slug) => join("keynotes", slug))]) pages.push(join(page, "index.html"));   // the "under construction" pages, and the keynote cinema
 
