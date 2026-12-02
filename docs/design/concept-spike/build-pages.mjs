@@ -13,7 +13,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const EXPERIENCES = [
   { slug: "sdij-forest", lane: "Work", title: "SDIJ Forest Team", org: "Sidae Injae", role: "Project Lead and sole developer, 4-person team", when: "Feb 2023 – Jun 2025", tier: "deep", story: false,
     summary: "Internal tools for a university-entrance academy: student question classification, learning analytics, forum monitoring." },
-  { slug: "hiconsy-lecture-asr", lane: "Work", title: "Hiconsy lecture ASR", org: "Hiconsy Inc.", role: "AI R&D Intern", when: "Jun 2025 – Jul 2026", tier: "deep", story: false,
+  { slug: "hiconsy-lecture-asr", lane: "Work", title: "Hiconsy lecture ASR", org: "Hiconsy Inc.", role: "AI R&D Intern", when: "Jun 2025 – Jul 2026", tier: "deep", story: true,
     summary: "Korean lecture subtitles, end to end: a fine-tuned speech model, a four-step correction line, and the tools reviewers use." },
   { slug: "energy-cost-model", lane: "Research", title: "Energy cost model for AI workloads", org: "Ewha Womans University", role: "Co-first author", when: "Sep 2025 – Jun 2026", tier: "standard", story: true,
     summary: "Splits a shared server's measured energy between the workloads on it, to within about 5 %." },
