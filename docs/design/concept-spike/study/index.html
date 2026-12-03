@@ -15,7 +15,13 @@ a{color:inherit;text-underline-offset:.25em;text-decoration-style:dotted}
 @media (max-width:40rem){.nav ul{order:3;flex-basis:100%;gap:.25rem .85rem}}
 @media (max-width:69rem){.nav{padding-bottom:4.5rem}}   /* room for the band of canopy when there is no space for trees beside the text */
 main{padding:clamp(1.5rem,4vw,3rem) var(--gutter) 4rem}.wrap{max-width:60rem;margin:0 auto}
-.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
+.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1.5rem}
+/* the language switch of a write-up: at the top, under the list of steps, and in the corner on screens too narrow for that list */
+.langs{font:var(--step--1) var(--mono);color:var(--ink-3);white-space:nowrap}.langs b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--snake);padding-bottom:.1em}.langs i{font-style:normal;margin:0 .5em}
+.langs a{color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--ink-3);padding-bottom:.1em}.langs a:hover{color:var(--ink)}
+.rail .langs{display:block;margin:1.4rem 0 0}.rail .langs a{display:inline;gap:0}.rail .langs a::before{content:none}
+.langs.corner{position:fixed;right:var(--gutter);bottom:1rem;z-index:5;padding:.45rem .7rem;background:var(--bg);border:1px solid var(--ink-3)}
+@media (min-width:62rem){.langs.corner{display:none}}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
 h1{margin:0;font-size:clamp(1.8rem,1.2rem + 3vw,3.1rem);line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .lead{margin:1rem 0 0;max-width:44rem;color:var(--ink-2);font-size:var(--step-1);line-height:1.5}
 .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.9rem 1.5rem;margin:1.8rem 0 0;padding:1rem 0;border-block:1px dotted var(--line)}

@@ -51,7 +51,13 @@ a{color:inherit;text-underline-offset:.25em;text-decoration-style:dotted}
 @media (max-width:40rem){.nav ul{order:3;flex-basis:100%;gap:.25rem .85rem}}
 @media (max-width:69rem){.nav{padding-bottom:4.5rem}}   /* room for the band of canopy when there is no space for trees beside the text */
 main{padding:clamp(1.5rem,4vw,3rem) var(--gutter) 4rem}.wrap{max-width:60rem;margin:0 auto}
-.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
+.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1.5rem}
+/* the language switch of a write-up: at the top, under the list of steps, and in the corner on screens too narrow for that list */
+.langs{font:var(--step--1) var(--mono);color:var(--ink-3);white-space:nowrap}.langs b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--snake);padding-bottom:.1em}.langs i{font-style:normal;margin:0 .5em}
+.langs a{color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--ink-3);padding-bottom:.1em}.langs a:hover{color:var(--ink)}
+.rail .langs{display:block;margin:1.4rem 0 0}.rail .langs a{display:inline;gap:0}.rail .langs a::before{content:none}
+.langs.corner{position:fixed;right:var(--gutter);bottom:1rem;z-index:5;padding:.45rem .7rem;background:var(--bg);border:1px solid var(--ink-3)}
+@media (min-width:62rem){.langs.corner{display:none}}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
 h1{margin:0;font-size:clamp(1.8rem,1.2rem + 3vw,3.1rem);line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .lead{margin:1rem 0 0;max-width:44rem;color:var(--ink-2);font-size:var(--step-1);line-height:1.5}
 .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.9rem 1.5rem;margin:1.8rem 0 0;padding:1rem 0;border-block:1px dotted var(--line)}
@@ -310,7 +316,8 @@ ${e.slug ? `<p class="see">${e.story ? `<a class="visual" href="${e.slug}/story/
 
 /* ---- write-ups: one page per experience and language. English is at work/<slug>/, Korean at ko/work/<slug>/.
         A Korean page exists only where the Korean text has been written; the two versions link to each other ---- */
-const railScript = `const links=[...document.querySelectorAll('.rail a')];
+const railScript = `const links=[...document.querySelectorAll('.rail ol a')];
+for(const a of document.querySelectorAll('a.sw'))a.addEventListener('click',()=>{const on=links.find(l=>l.classList.contains('on'));if(on&&scrollY>200)a.hash=on.getAttribute('href')});
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))},{rootMargin:'-20% 0px -65% 0px'});
 document.querySelectorAll('.step').forEach(s=>io.observe(s));`;
 const paged = EXPERIENCES.filter((e) => e.slug);
@@ -324,20 +331,23 @@ const writeup = (e, i, L) => {
   const nextHref = ko && nextC ? `../${nextE.slug}/index.html` : `${en}${nextE.slug}/${nextE.story ? "story/" : ""}index.html`;
   const next = `<p class="next"><a href="${en}index.html">${UI.all}</a><a href="${nextHref}">${UI.next(nextC ? nextC.title : nextE.title)}</a></p>`;
   const other = ko ? { href: `${en}${e.slug}/index.html`, code: "en", label: "English" } : KO.CONTENT[e.slug] ? { href: `../../ko/work/${e.slug}/index.html`, code: "ko", label: "한국어" } : undefined;
+  // the switch between the two versions of this write-up. It keeps the reader's place: the step being read is carried over
+  const here = `<b aria-current="true">${ko ? "한국어" : "English"}</b>`, there = other ? `<a class="sw" href="${other.href}" lang="${other.code}" hreflang="${other.code}">${other.label}</a>` : "";
+  const langs = (cls = "") => (other ? `<span class="langs${cls}" aria-label="${ko ? "언어" : "Language"}">${ko ? there : here}<i>/</i>${ko ? here : there}</span>` : "");
   out(`${ko ? "ko/" : ""}work/${e.slug}/index.html`, shell({ root: base, title: c ? c.title : e.title, script: railScript, lang: UI.lang, other, footer: UI.footer, body: `<main><div class="wrap">
-<p class="crumb"><a href="${en}index.html">${UI.crumb}</a> / ${UI.lanes[e.lane] ?? e.lane}</p>
+<p class="crumb"><span><a href="${en}index.html">${UI.crumb}</a> / ${UI.lanes[e.lane] ?? e.lane}</span>${langs()}</p>
 <h1>${c ? c.title : e.title}</h1>
 <p class="lead">${c ? c.outcome : e.summary}${c && c.draft && c.draft.lead ? " " + DRAFT : ""}</p>
 <dl class="meta">${meta.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
 <p class="see">${e.story ? `<a class="visual" href="${en}${e.slug}/story/index.html">${UI.visual}</a>` : `<span class="soon">${e.tier === "deep" ? UI.visualPlanned : UI.visualNone}</span>`}</p>
 ${c && c.draft ? `<p class="draft-note">${UI.draftNote(DRAFT, c.draft.from)}</p>` : ""}
 ${c ? "" : `<div class="writeup"><div><p class="empty">${UI.empty(STEPS.map(([name]) => name).join(", "))}</p>${next}</div></div>`}
-${!c ? "" : `<div class="writeup"><nav class="rail" aria-label="Steps"><ol>${STEPS.map(([name], n) => `<li><a href="#${id(n)}">${name}</a></li>`).join("")}</ol></nav>
+${!c ? "" : `<div class="writeup"><nav class="rail" aria-label="Steps"><ol>${STEPS.map(([name], n) => `<li><a href="#${id(n)}">${name}</a></li>`).join("")}</ol>${langs()}</nav>
 <div>${STEPS.map(([name, ask], n) => `<section class="step" id="${id(n)}"><header><span class="no">${String(n + 1).padStart(2, "0")}</span><h2>${name}${c.draft && c.draft.steps[n] ? " " + DRAFT : ""}</h2><p class="ask">${ask}</p></header>
 ${c.steps[n]}</section>`).join("")}
 ${c.part ? `<p class="who" style="color:var(--ink-2);font-size:var(--step--1)"><b style="color:var(--ink)">${UI.myPart}</b> ${c.part}</p>` : ""}
 ${c.now ? `<aside class="now"><strong>${UI.redone(c.now.date)}</strong>${c.now.text}</aside>` : ""}
 ${next}
-</div></div>`}</div></main>` }));
+</div></div>${langs(" corner")}`}</div></main>` }));
 };
 paged.forEach((e, i) => { writeup(e, i, EN); if (KO.CONTENT[e.slug]) writeup(e, i, KO); });

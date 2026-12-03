@@ -15,7 +15,13 @@ a{color:inherit;text-underline-offset:.25em;text-decoration-style:dotted}
 @media (max-width:40rem){.nav ul{order:3;flex-basis:100%;gap:.25rem .85rem}}
 @media (max-width:69rem){.nav{padding-bottom:4.5rem}}   /* room for the band of canopy when there is no space for trees beside the text */
 main{padding:clamp(1.5rem,4vw,3rem) var(--gutter) 4rem}.wrap{max-width:60rem;margin:0 auto}
-.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
+.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1.5rem}
+/* the language switch of a write-up: at the top, under the list of steps, and in the corner on screens too narrow for that list */
+.langs{font:var(--step--1) var(--mono);color:var(--ink-3);white-space:nowrap}.langs b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--snake);padding-bottom:.1em}.langs i{font-style:normal;margin:0 .5em}
+.langs a{color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--ink-3);padding-bottom:.1em}.langs a:hover{color:var(--ink)}
+.rail .langs{display:block;margin:1.4rem 0 0}.rail .langs a{display:inline;gap:0}.rail .langs a::before{content:none}
+.langs.corner{position:fixed;right:var(--gutter);bottom:1rem;z-index:5;padding:.45rem .7rem;background:var(--bg);border:1px solid var(--ink-3)}
+@media (min-width:62rem){.langs.corner{display:none}}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
 h1{margin:0;font-size:clamp(1.8rem,1.2rem + 3vw,3.1rem);line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .lead{margin:1rem 0 0;max-width:44rem;color:var(--ink-2);font-size:var(--step-1);line-height:1.5}
 .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.9rem 1.5rem;margin:1.8rem 0 0;padding:1rem 0;border-block:1px dotted var(--line)}
@@ -76,14 +82,14 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <nav class="nav" aria-label="Site"><a class="me" href="../../../index.html">Rainyforest</a><ul>
 <li><a href="../../../work/index.html" aria-current="page">Experience</a></li><li><a href="../../../study/index.html">Study</a></li><li><a href="../../../principles/index.html">Principles</a></li><li><a href="../../../keynotes/index.html">Keynotes</a></li><li><a href="../../../blog/index.html">Blog</a></li><li><a href="#">CV</a></li>
 </ul><a class="lang" href="../../../work/hiconsy-lecture-asr/index.html" lang="en">English</a></nav><main><div class="wrap">
-<p class="crumb"><a href="../../../work/index.html">경험</a> / 경력</p>
+<p class="crumb"><span><a href="../../../work/index.html">경험</a> / 경력</span><span class="langs" aria-label="언어"><a class="sw" href="../../../work/hiconsy-lecture-asr/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></p>
 <h1>강의 자막: 녹음에서 검수자가 확인만 하면 되는 파일까지</h1>
 <p class="lead">강의 녹음을 자막과 타임라인, 요약으로 바꾸고, 검수자가 고친 내용으로 나아지는 공정이다. 한 번 중단된 프로젝트를 이어받아 학습 데이터부터 사람들이 쓰는 도구까지 만들었다. <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></p>
 <dl class="meta"><div><dt>구분</dt><dd>경력</dd></div><div><dt>소속</dt><dd>Hiconsy</dd></div><div><dt>기간</dt><dd>2025.06 – 2026.07</dd></div><div><dt>역할</dt><dd>AI R&D 인턴, 프로젝트의 AI 개발 담당 1인</dd></div><div><dt>사용 기술</dt><dd>PyTorch, Transformers, PEFT, Optuna, stable-ts, ChromaDB, Gradio</dd></div><div><dt>뺀 것</dt><dd>회사의 데이터, 강의 문장, 내부 화면. 수량은 어림값이고, 품질은 점수가 아니라 비율로 적었다.</dd></div></dl>
 <p class="see"><a class="visual" href="../../../work/hiconsy-lecture-asr/story/index.html">그림으로 보기 (영어) →</a></p>
 <p class="draft-note"><span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span>은 커밋 기록과 노트, 이 일을 설명하는 발표 자료를 바탕으로 AI와 함께 쓴 글이라는 표시다. 작성자가 아직 검토하지 않았고, 검토한 부분부터 표시를 뗀다.</p>
 
-<div class="writeup"><nav class="rail" aria-label="Steps"><ol><li><a href="#step-1">결정</a></li><li><a href="#step-2">이전 방식</a></li><li><a href="#step-3">온톨로지</a></li><li><a href="#step-4">가장 작은 버전</a></li><li><a href="#step-5">선택과 대가</a></li><li><a href="#step-6">깨진 것</a></li><li><a href="#step-7">측정</a></li><li><a href="#step-8">다음</a></li></ol></nav>
+<div class="writeup"><nav class="rail" aria-label="Steps"><ol><li><a href="#step-1">결정</a></li><li><a href="#step-2">이전 방식</a></li><li><a href="#step-3">온톨로지</a></li><li><a href="#step-4">가장 작은 버전</a></li><li><a href="#step-5">선택과 대가</a></li><li><a href="#step-6">깨진 것</a></li><li><a href="#step-7">측정</a></li><li><a href="#step-8">다음</a></li></ol><span class="langs" aria-label="언어"><a class="sw" href="../../../work/hiconsy-lecture-asr/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></nav>
 <div><section class="step" id="step-1"><header><span class="no">01</span><h2>결정 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">누구의 어떤 결정을 돕는가?</p></header>
 <p>교육 회사는 매주 강의를 녹화하고, 강의마다 자막이 필요하다.</p><p>이 일이 돕는 결정은 작고, 수천 번 반복된다. <b>이 줄을 그대로 내보내도 되는가.</b> 검수자가 강의의 줄마다 내리는 결정이다. 이미 맞는 줄이 많을수록 검수자의 시간은 틀린 줄에 쓰인다.</p><p>그 위에 팀의 결정이 하나 더 있다. 어느 모델 버전을 쓸 것인가. 여기에는 모두가 믿는 숫자가 필요했고, 그 숫자를 만드는 일이 전체의 절반이었다.</p></section><section class="step" id="step-2"><header><span class="no">02</span><h2>이전 방식 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">전에는 어떻게 했고, 숫자로는 어땠는가?</p></header>
 <p>앞선 것은 두 가지이고, 둘 다 내가 책임질 수 있는 숫자가 없다.</p><ul><li>자막은 내가 잴 수 있는 체계 밖에서 만들어졌다. 그래서 걸린 시간은 적지 않는다.</li><li>프로젝트 자체는 한 번 시도했다가 중단된 상태였고, 2025년 6월에 이어받았다.</li></ul><p>모델의 출발점은 말할 수 있다. 공개된 음성 모델은 일상 한국어는 잘 받아쓰지만 강의의 어휘에서 틀린다. 과목 용어, 고유 명사, 소리 내어 읽는 수식이다.</p><p>내 첫 두 시도는 오히려 더 나빴다. 처음부터 학습한 모델, 그다음에 임베딩까지 학습한 큰 어댑터 구성 모두 손대지 않은 원본보다 점수가 낮았다.</p></section><section class="step" id="step-3"><header><span class="no">03</span><h2>온톨로지 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">어떤 객체가 있고, 서로 어떻게 이어지며, 무엇을 할 수 있는가?</p></header>
@@ -99,6 +105,7 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <p class="who" style="color:var(--ink-2);font-size:var(--step--1)"><b style="color:var(--ink)">맡은 부분.</b> 프로젝트의 AI 쪽 전 과정이다. 학습 데이터, 파인튜닝, 평가, 교정, 전체를 돌리는 도구, 검수자의 교정을 다시 반영하는 구조.</p>
 
 <p class="next"><a href="../../../work/index.html">← 전체 경험 (영어)</a><a href="../energy-cost-model/index.html">다음: 공유 서버에서 AI 워크로드가 쓴 에너지를 나누는 모델 →</a></p>
-</div></div></div></main><footer>미리보기. 사이트는 아직 만드는 중이다.</footer><script src="../../../forest.js"></script><script>const links=[...document.querySelectorAll('.rail a')];
+</div></div><span class="langs corner" aria-label="언어"><a class="sw" href="../../../work/hiconsy-lecture-asr/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></div></main><footer>미리보기. 사이트는 아직 만드는 중이다.</footer><script src="../../../forest.js"></script><script>const links=[...document.querySelectorAll('.rail ol a')];
+for(const a of document.querySelectorAll('a.sw'))a.addEventListener('click',()=>{const on=links.find(l=>l.classList.contains('on'));if(on&&scrollY>200)a.hash=on.getAttribute('href')});
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))},{rootMargin:'-20% 0px -65% 0px'});
 document.querySelectorAll('.step').forEach(s=>io.observe(s));</script></body></html>

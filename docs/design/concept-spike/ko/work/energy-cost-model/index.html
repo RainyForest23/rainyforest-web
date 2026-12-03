@@ -15,7 +15,13 @@ a{color:inherit;text-underline-offset:.25em;text-decoration-style:dotted}
 @media (max-width:40rem){.nav ul{order:3;flex-basis:100%;gap:.25rem .85rem}}
 @media (max-width:69rem){.nav{padding-bottom:4.5rem}}   /* room for the band of canopy when there is no space for trees beside the text */
 main{padding:clamp(1.5rem,4vw,3rem) var(--gutter) 4rem}.wrap{max-width:60rem;margin:0 auto}
-.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
+.crumb{font:var(--step--1) var(--mono);color:var(--ink-3);margin:0 0 1.2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1.5rem}
+/* the language switch of a write-up: at the top, under the list of steps, and in the corner on screens too narrow for that list */
+.langs{font:var(--step--1) var(--mono);color:var(--ink-3);white-space:nowrap}.langs b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--snake);padding-bottom:.1em}.langs i{font-style:normal;margin:0 .5em}
+.langs a{color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--ink-3);padding-bottom:.1em}.langs a:hover{color:var(--ink)}
+.rail .langs{display:block;margin:1.4rem 0 0}.rail .langs a{display:inline;gap:0}.rail .langs a::before{content:none}
+.langs.corner{position:fixed;right:var(--gutter);bottom:1rem;z-index:5;padding:.45rem .7rem;background:var(--bg);border:1px solid var(--ink-3)}
+@media (min-width:62rem){.langs.corner{display:none}}.crumb a{color:var(--ink-2);text-decoration:none}.crumb a:hover{color:var(--ink)}
 h1{margin:0;font-size:clamp(1.8rem,1.2rem + 3vw,3.1rem);line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .lead{margin:1rem 0 0;max-width:44rem;color:var(--ink-2);font-size:var(--step-1);line-height:1.5}
 .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.9rem 1.5rem;margin:1.8rem 0 0;padding:1rem 0;border-block:1px dotted var(--line)}
@@ -76,14 +82,14 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <nav class="nav" aria-label="Site"><a class="me" href="../../../index.html">Rainyforest</a><ul>
 <li><a href="../../../work/index.html" aria-current="page">Experience</a></li><li><a href="../../../study/index.html">Study</a></li><li><a href="../../../principles/index.html">Principles</a></li><li><a href="../../../keynotes/index.html">Keynotes</a></li><li><a href="../../../blog/index.html">Blog</a></li><li><a href="#">CV</a></li>
 </ul><a class="lang" href="../../../work/energy-cost-model/index.html" lang="en">English</a></nav><main><div class="wrap">
-<p class="crumb"><a href="../../../work/index.html">경험</a> / 연구</p>
+<p class="crumb"><span><a href="../../../work/index.html">경험</a> / 연구</span><span class="langs" aria-label="언어"><a class="sw" href="../../../work/energy-cost-model/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></p>
 <h1>공유 서버에서 AI 워크로드가 쓴 에너지를 나누는 모델</h1>
 <p class="lead">공유 서버 한 대에서 잰 에너지를 그 위에서 도는 워크로드별로 나누는 모델이다. 워크로드를 따로 돌려 잰 값과 비교하면 오차는 약 5% 이내였다. 2026년 <i>Mathematics</i>(MDPI, SCIE)에 실렸다. <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></p>
 <dl class="meta"><div><dt>구분</dt><dd>연구</dd></div><div><dt>소속</dt><dd>이화여자대학교</dd></div><div><dt>기간</dt><dd>2025.09 – 2026.06, 졸업프로젝트와 연구</dd></div><div><dt>역할</dt><dd>공동 제1저자</dd></div><div><dt>사용 기술</dt><dd>Python, Intel RAPL, NVML, cgroup v2, 전원선에 물린 전류 클램프</dd></div></dl>
 <p class="see"><a class="visual" href="../../../work/energy-cost-model/story/index.html">그림으로 보기 (영어) →</a></p>
 <p class="draft-note"><span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span>은 논문과 공개 글을 바탕으로 AI와 함께 쓴 글이라는 표시다. 작성자가 아직 검토하지 않았고, 검토한 부분부터 표시를 뗀다.</p>
 
-<div class="writeup"><nav class="rail" aria-label="Steps"><ol><li><a href="#step-1">결정</a></li><li><a href="#step-2">이전 방식</a></li><li><a href="#step-3">온톨로지</a></li><li><a href="#step-4">가장 작은 버전</a></li><li><a href="#step-5">선택과 대가</a></li><li><a href="#step-6">깨진 것</a></li><li><a href="#step-7">측정</a></li><li><a href="#step-8">다음</a></li></ol></nav>
+<div class="writeup"><nav class="rail" aria-label="Steps"><ol><li><a href="#step-1">결정</a></li><li><a href="#step-2">이전 방식</a></li><li><a href="#step-3">온톨로지</a></li><li><a href="#step-4">가장 작은 버전</a></li><li><a href="#step-5">선택과 대가</a></li><li><a href="#step-6">깨진 것</a></li><li><a href="#step-7">측정</a></li><li><a href="#step-8">다음</a></li></ol><span class="langs" aria-label="언어"><a class="sw" href="../../../work/energy-cost-model/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></nav>
 <div><section class="step" id="step-1"><header><span class="no">01</span><h2>결정 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">누구의 어떤 결정을 돕는가?</p></header>
 <p>운영자는 여러 사용자의 워크로드를 공유 서버에서 돌리고, 각자에게 얼마를 청구할지 정해야 한다.</p><p>지금의 요금은 나눠 준 자원을 따른다. 코어 수, 메모리, GPU 종류다. 이 연구는 다른 결정을 돕는다. 여러 워크로드가 한 서버에서 함께 돌 때 그 서버의 <b>에너지</b>를 워크로드마다 얼마씩 매길 것인가.</p><p>AI 워크로드를 돌리는 비용에서 에너지가 큰 몫을 차지하게 되면서 이 질문이 중요해졌다.</p></section><section class="step" id="step-2"><header><span class="no">02</span><h2>이전 방식 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">전에는 어떻게 했고, 숫자로는 어땠는가?</p></header>
 <p>할당량 기준 과금이다. 똑같이 코어 2개, 4GB, GPU 1개를 받은 두 워크로드는 같은 요금을 낸다.</p><ul><li>같은 조건에서 따로 재면 ResNet 워크로드는 대기 상태보다 145W를, Node.js 웹 서버는 14W를 더 썼다.</li><li>시험한 AI 워크로드 전체로 보면 웹 서버의 4.8–10.5배다.</li><li>둘씩 함께 돌렸을 때는 4.7–11.0배였다.</li></ul><p>워크로드를 하나씩 재는 방법은 쓸 수 없다. 두 워크로드가 한 기계를 나눠 쓰면 벽 콘센트의 계측기는 둘을 합친 값 하나만 보여 준다.</p><p>기존 에너지 모델은 대부분 CPU 사용률로 CPU 전력을 예측한다. 그러면 AI 워크로드가 에너지를 가장 많이 쓰는 GPU가 빠지고, 메모리처럼 쓰든 안 쓰든 전력을 먹는 부품을 제대로 다루지 못한다.</p></section><section class="step" id="step-3"><header><span class="no">03</span><h2>온톨로지 <span class="draft" title="AI와 함께 쓴 글이며 아직 작성자가 검토하지 않았다.">[초안]</span></h2><p class="ask">어떤 객체가 있고, 서로 어떻게 이어지며, 무엇을 할 수 있는가?</p></header>
@@ -99,6 +105,7 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <p class="who" style="color:var(--ink-2);font-size:var(--step--1)"><b style="color:var(--ink)">맡은 부분.</b> 계측 장치를 만들고, 나누는 규칙을 설계하고, 할당량 기준 과금과 실제 에너지의 차이를 분석했다.</p>
 
 <p class="next"><a href="../../../work/index.html">← 전체 경험 (영어)</a><a href="../tesla-jr/index.html">다음: Tesla Jr.: 카메라만으로 달리는 차 →</a></p>
-</div></div></div></main><footer>미리보기. 사이트는 아직 만드는 중이다.</footer><script src="../../../forest.js"></script><script>const links=[...document.querySelectorAll('.rail a')];
+</div></div><span class="langs corner" aria-label="언어"><a class="sw" href="../../../work/energy-cost-model/index.html" lang="en" hreflang="en">English</a><i>/</i><b aria-current="true">한국어</b></span></div></main><footer>미리보기. 사이트는 아직 만드는 중이다.</footer><script src="../../../forest.js"></script><script>const links=[...document.querySelectorAll('.rail ol a')];
+for(const a of document.querySelectorAll('a.sw'))a.addEventListener('click',()=>{const on=links.find(l=>l.classList.contains('on'));if(on&&scrollY>200)a.hash=on.getAttribute('href')});
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))},{rootMargin:'-20% 0px -65% 0px'});
 document.querySelectorAll('.step').forEach(s=>io.observe(s));</script></body></html>
