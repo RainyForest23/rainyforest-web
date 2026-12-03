@@ -9,7 +9,7 @@
 // Each page is adjusted on the way out: CV points at the PDF, the language link is dropped,
 // and search engines are asked not to index this temporary address.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,13 @@ const pages = ["index.html", "about.html"];
     else if (name === "index.html") pages.push(rel);
   }
 })("work");
+if (existsSync(join(HERE, "ko"))) (function walk(dir) {          // the Korean write-ups
+  for (const name of readdirSync(join(HERE, dir))) {
+    const rel = join(dir, name);
+    if (statSync(join(HERE, rel)).isDirectory()) walk(rel);
+    else if (name === "index.html") pages.push(rel);
+  }
+})("ko");
 // a visual explanation goes online only once the experience list links to it: a page that is built but not yet linked is still being reviewed
 const linked = readFileSync(join(HERE, "work", "index.html"), "utf8");
 for (let i = pages.length - 1; i >= 0; i--) {

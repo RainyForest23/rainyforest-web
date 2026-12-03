@@ -6,6 +6,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as EN from "./writeups/en.mjs";
+import * as KO from "./writeups/ko.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -31,162 +33,9 @@ export const EXPERIENCES = [
   { slug: null, lane: "Awards", title: "Ewha Startup Exploration Competition, Encouragement Award", org: "Ewha Womans University", role: "4th of 20", when: "Nov 2025", tier: "brief", summary: "" },
 ];
 
-/* ---- the eight steps every write-up answers, in this order ---- */
-const STEPS = [
-  ["Decision", "Whose decision does this help?"],
-  ["Before", "How was it done before, in numbers?"],
-  ["Ontology", "What are the objects, how are they related, what can be done to them?"],
-  ["Smallest version", "What was the smallest version that worked, and what were the sub-problems?"],
-  ["Trade-offs", "What were the options, and why this one?"],
-  ["What broke", "What failed, and how was it fixed?"],
-  ["Measured", "What was the result, and how do we know?"],
-  ["Next", "What is the next version?"],
-];
-
-const DRAFT = `<span class="draft" title="Written with AI from the paper and the public post. Not yet reviewed by the author.">[Draft]</span>`;
-const p = (...lines) => lines.map((l) => `<p>${l}</p>`).join("");
-const ul = (...items) => `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
-const dl = (...pairs) => `<dl class="objects">${pairs.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>`;
-
-const ontologyMap = (() => {
-  const box = (x, y, w, name, sub) => `<g><rect x="${x}" y="${y}" width="${w}" height="52"/><text class="n" x="${x + 12}" y="${y + 22}">${name}</text><text class="s" x="${x + 12}" y="${y + 39}">${sub}</text></g>`;
-  const edge = (x1, y1, x2, y2, label, lx, ly) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="2.6"/><text class="e" x="${lx}" y="${ly}">${label}</text>`;
-  return `<figure class="map"><svg viewBox="0 0 720 300" role="img" aria-label="Objects and relations: a server has parts, each part is read by a measurement over an interval; a workload runs on the server, is given an allocation and does some usage during the interval.">
-${edge(170, 66, 290, 66, "has", 218, 58)}${edge(450, 66, 550, 66, "read by", 478, 58)}${edge(105, 196, 105, 100, "runs on", 114, 152)}
-${edge(170, 212, 290, 178, "is given", 196, 184)}${edge(170, 232, 290, 262, "does", 214, 262)}${edge(450, 262, 550, 236, "during", 478, 262)}${edge(625, 100, 625, 196, "over", 634, 152)}
-${box(40, 40, 130, "Server", "one machine")}${box(290, 40, 160, "Part", "CPU · GPU · memory · …")}${box(550, 40, 150, "Measurement", "wall · RAPL · NVML")}
-${box(40, 200, 130, "Workload", "one tenant's program")}${box(290, 152, 160, "Allocation", "cores · memory · GPU share")}${box(290, 236, 160, "Usage", "CPU % · GPU % · bytes")}${box(550, 200, 150, "Interval", "the window counted")}
-</svg><figcaption>Objects and how they relate. The split is an action on a part: it takes that part's energy for an interval and divides it across workloads by that part's rule.</figcaption></figure>`;
-})();
-
-const loopMap = (() => {
-  const box = (x, y, w, name, sub) => `<g><rect x="${x}" y="${y}" width="${w}" height="52"/><text class="n" x="${x + 12}" y="${y + 22}">${name}</text><text class="s" x="${x + 12}" y="${y + 39}">${sub}</text></g>`;
-  const edge = (x1, y1, x2, y2, label, lx, ly) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="2.6"/><text class="e" x="${lx}" y="${ly}">${label}</text>`;
-  return `<figure class="map"><svg viewBox="0 0 720 300" role="img" aria-label="A loop: the camera gives points, points mark costmap cells, cells and the goal give a path, the path gives a command, the command is converted for the vehicle, and the vehicle's new pose changes what the camera sees.">
-${edge(150, 66, 215, 66, "sees", 166, 58)}${edge(345, 66, 410, 66, "mark", 362, 58)}${edge(540, 66, 590, 66, "", 0, 0)}${edge(645, 92, 645, 196, "plan", 654, 150)}
-${edge(590, 222, 540, 222, "follow", 546, 214)}${edge(410, 222, 345, 222, "convert", 352, 214)}${edge(215, 222, 150, 222, "", 0, 0)}${edge(95, 196, 95, 92, "moves", 104, 150)}
-${box(40, 40, 110, "Camera", "3 stereo pairs")}${box(215, 40, 130, "Point", "where something is")}${box(410, 40, 130, "Costmap cell", "free or blocked")}${box(590, 40, 110, "Goal", "a place to reach")}
-${box(590, 196, 110, "Path", "drivable curve")}${box(410, 196, 130, "Command", "speed, turn rate")}${box(215, 196, 130, "Steering, spin", "what a car has")}${box(40, 196, 110, "Vehicle", "pose on the floor")}
-</svg><figcaption>One turn of the loop. It runs about 20 times a second, and nothing in it is a stored map.</figcaption></figure>`;
-})();
-
-const CONTENT = {
-  "energy-cost-model": {
-    title: "An energy cost model for AI workloads on shared servers",
-    draft: { lead: true, from: "the paper and the public post", steps: [true, true, true, true, true, true, true, true] },   // set an entry to false once the author has reviewed or rewritten that part
-    meta: [["Kind", "Research"], ["Where", "Ewha Womans University"], ["When", "Sep 2025 – Jun 2026, capstone and research"], ["Role", "Co-first author"], ["Built with", "Python, Intel RAPL, NVML, cgroup v2, a current clamp on the power cable"]],
-    outcome: "A model that splits a shared server's measured energy between the workloads running on it. Checked against each workload measured alone, the split was within about 5 %. Published in <i>Mathematics</i> (MDPI, SCIE), 2026.",
-    part: "Built the measurement stack, designed the split, and analysed the gap between billing by allocation and actual energy.",
-    steps: [
-      p("An operator runs many tenants' workloads on shared servers and has to decide what each one pays.",
-        "Today the bill follows what was handed out: cores, memory, the type of GPU. This work supports a different decision: how much of a server's <b>energy</b> to charge to each workload when several run on it at once.",
-        "The question matters now because energy has become a large part of what AI workloads cost to run."),
-      p("Billing by allocation. Two workloads given the same 2 cores, 4 GB and 1 GPU pay the same.")
-        + ul("Measured alone on that same slice, a ResNet workload drew 145 W above idle and a Node.js web server 14 W.",
-          "Across the AI workloads tested, that is 4.8 to 10.5 times the web server.",
-          "Run together in pairs, the gap was 4.7 to 11.0 times.")
-        + p("Measuring each workload directly is not an option. Once two workloads share a machine, the meter at the wall gives one number for both.",
-          "Earlier energy models mostly predict CPU power from how busy the CPU is. That leaves out the GPU, where AI workloads spend most of their energy, and it mishandles parts such as memory that draw power whether or not they are being used."),
-      dl(["Server", "One physical machine. Its total energy is read at the wall."],
-        ["Part", "CPU, GPU, memory, storage, and everything else (power supply loss, fans, the board). Each part has an idle energy and a measured energy."],
-        ["Workload", "One tenant's program, running in its own slice of the server."],
-        ["Allocation", "What a workload was given: cores, an amount of memory, a share of the GPU."],
-        ["Usage", "What a workload did: how busy it kept the CPU and the GPU, how many bytes it read and wrote."],
-        ["Interval", "The window of time over which energy is counted."],
-        ["Measurement", "A reading of one part over one interval: the wall meter, the CPU's own energy counter (RAPL), the GPU's power interface (NVML), per-slice statistics (cgroup)."])
-        + ontologyMap
-        + p("Actions: <b>measure</b> a part, <b>split</b> a part's energy across workloads by that part's rule, <b>sum</b> the parts for each workload, and <b>check</b> that the workloads plus the machine's own baseline add up to the wall reading."),
-      p("One idle server and one workload. Measure the server idle, run the workload alone, subtract.",
-        "That gives each workload's own energy. Later it is the reference the split is checked against.")
-        + `<ul class="tree"><li>Split a shared server's energy between workloads
-            <ul><li>Measure the whole machine<ul><li>A current clamp on the power cable, logged every second</li></ul></li>
-            <li>Measure each part<ul><li>CPU from its energy counter</li><li>GPU from its power interface</li></ul></li>
-            <li>Tell workloads apart<ul><li>One slice each: 2 cores, 4 GB, 1 GPU</li></ul></li>
-            <li>Split each part by its own rule<ul><li>CPU, GPU, memory, storage</li></ul></li>
-            <li>Check the split<ul><li>Workloads + baseline = wall reading</li><li>Share under sharing vs the workload alone</li></ul></li></ul></li></ul>`
-        + p("Then the full run: idle, each workload alone, and six pairs (three AI workloads each with the web server, and the three AI pairs). Every experiment was repeated five times and averaged."),
-      dl(["CPU: by use", "Power is not strictly proportional to use when the chip changes frequency. Tracking frequency per workload would add monitoring cost, and frequency follows the total load rather than any one workload. So the measured CPU energy, minus idle, is split by how busy each workload kept it."],
-        ["GPU: reserved, plus used", "A GPU draws power for being held, even with little to compute. Charging only by use would make that part nobody's. So the idle part follows the reservation and the rest follows use."],
-        ["Memory: by amount held", "Memory power is mostly static. Charging by access would undercharge a workload that holds memory without touching it. So memory is charged by the amount held, at 0.2 W per GB."],
-        ["One GPU per workload", "Each workload ran on its own GPU rather than a partitioned one. That gave clean GPU readings per workload without needing partitioning support. The cost: a GPU shared between workloads was not tested."],
-        ["No extra instruments in the model", "The split uses only counters and statistics a server already exposes. It is coarser than instrumenting every component, and it can be deployed as it is."]),
-      dl(["The wall reading looked flat", "In several runs the wall power stayed at the idle level whatever was running. The server's clock and the logger's clock had drifted apart, so the two logs were being lined up at the wrong moments. Fixed by keeping both in time sync."],
-        ["The logger went quiet", "During the AI + AI pairs the wall logger stopped responding, so those wall readings are missing. They were approximated from the neighbouring intervals."],
-        ["Two sets of numbers", "The paper reports runs at a fixed CPU frequency. The raw logs, averaged over six runs, give different absolute values: the web server's whole-system power is 64 W in the paper and 77.9 W in the raw average. Each number now says which condition it comes from."]),
-      p("The check: take each workload's share when two run together, and compare it with the same workload measured alone.")
-        + `<table><thead><tr><th>Pair</th><th>Error of the split</th></tr></thead><tbody>
-            <tr><td>AI + web server</td><td>0.1–0.4 % for the AI workload, 0.4–4.1 % for the web server</td></tr>
-            <tr><td>AI + AI, unequal energy</td><td>2.4–5.2 %, average 3.7 %</td></tr>
-            <tr><td>AI + AI, similar energy</td><td>1.8–2.0 %</td></tr></tbody></table>`
-        + p("The largest error was about 5 %. The web server's percentage looks larger than the AI workloads' because its energy is small, not because the miss in watts is bigger.",
-          "With the same allocation, energy differed by 4.7 to 11.0 times in the AI + web server pairs, and by 2.2 and 2.4 times in two of the AI pairs."),
-      ul("From slices to virtual machines, which is how tenants are actually separated.", "A billing model on top of the split.", "A GPU shared between workloads, which this experiment avoided.")
-        + p("None of these is done yet."),
-    ],
-  },
-  "tesla-jr": {
-    title: "Tesla Jr.: a car that drives on cameras alone",
-    draft: { lead: true, from: "the project's repository", steps: [true, true, true, true, true, true, true, true] },
-    meta: [["Kind", "Course project"], ["Where", "Ewha Womans University, Intelligent Robotics, spring 2026"], ["When", "May – Jun 2026"], ["Role", "One-person project"], ["Built with", "Isaac Sim 4.2, ROS 2 Humble, Nav2 (Smac Hybrid-A*, MPPI), YOLOv8, Python"],
-      ["Links", '<a href="https://github.com/RainyForest23/tesla-jr">Code</a> · <a href="https://youtu.be/XRJORmt7uws">Demo video</a>']],
-    outcome: "A car-like robot that reaches a goal 11 m away, around two obstacles, using only cameras and no map. It runs in a simulator; the real car is the next step and is not done.",
-    part: "Everything in the project: the simulation, the car model, the three nodes, the navigation set-up and the tests. As the repository says, an AI coding assistant helped with environment set-up, debugging and documentation.",
-    steps: [
-      p("The decision is a build decision: can a small car be driven with cameras only, or does it need a LiDAR and a map?",
-        "It is my own decision, for the next step. A real ride-on car (a Henes Broon T870) is waiting for whatever works here, and cameras are the cheap option.",
-        "So the question for the simulator was narrow: does a camera-only, map-free stack get a car-shaped vehicle to a goal past obstacles?"),
-      p("The usual course project looks like this:")
-        + ul("a two-wheel base that can turn on the spot,", "a LiDAR,", "a map made beforehand with SLAM,", "a stock robot in Gazebo.")
-        + p("Each of those makes navigation easier. A car cannot turn on the spot, a camera gives depth only where it looks, and with no map there is nothing to plan on except what has been seen so far."),
-      dl(["Vehicle", "Steers with its front wheels. Wheelbase 0.65 m, wheel radius 0.12 m, footprint 1.0 × 0.6 m, tightest turn 1.0 m."],
-        ["Camera", "A stereo pair facing forward, later one more on each side, together covering about 180° ahead. Each gives a depth image."],
-        ["Point", "A place where the camera saw something: 307,200 of them per frame, about 27 frames a second."],
-        ["Costmap cell", "A small square of floor, free or blocked. The near map rolls along with the car; nothing is stored between runs."],
-        ["Goal", "A position to reach, within a tolerance of 0.35 m."],
-        ["Path", "A curve from the car to the goal that a car can actually follow."],
-        ["Command", "A forward speed and a turn rate, sent many times a second."],
-        ["Detection", "A person found in the camera image by YOLO."])
-        + loopMap
-        + p("Actions: <b>see</b> (camera to points), <b>mark</b> (points to cells), <b>plan</b> (cells and goal to path), <b>follow</b> (path to command), <b>convert</b> (command to steering angle and wheel speed), <b>stop</b> (a person ahead)."),
-      p("The smallest version was not a car. It was the simulator's stock robot driven by keyboard, with one question: do camera images and points arrive on the other side at all?")
-        + `<ul class="tree"><li>Drive a car to a goal on cameras alone
-            <ul><li>Get data across<ul><li>Images at about 30 a second, points at about 27</li></ul></li>
-            <li>See obstacles<ul><li>Points into costmap cells</li></ul></li>
-            <li>Model the car<ul><li>My own T870 model, steering and drive joints</li></ul></li>
-            <li>Turn commands into wheel motion<ul><li>The conversion node, which also reports the car's position</li></ul></li>
-            <li>Plan for a car<ul><li>A planner and controller that do not ask it to spin</li></ul></li>
-            <li>Check it<ul><li>A straight goal, then obstacles, a gate, a corner, a maze</li></ul></li></ul></li></ul>`
-        + p("Only after the stock robot worked end to end was it swapped for the car."),
-      dl(["Car steering, not a two-wheel base", "Harder to plan for, and the point of the project: the real vehicle is a car."],
-        ["Cameras, no LiDAR", "Cheaper, and blind wherever no camera points. Side cameras were added for that; there is still none at the back."],
-        ["No map", "Nothing to prepare and nothing to go stale. The cost is that the car only knows what it has seen, which is what stopped it in the maze."],
-        ["Planner: the default, then Hybrid-A*", "The default planner asked for turns a car cannot make. Hybrid-A* plans with the car's turning circle."],
-        ["Controller: three tries", "The default one turns on the spot. The second followed curves but hugged walls in a corner. The third (MPPI) checks the car's real outline and may reverse."],
-        ["Depth from the simulator", "The depth image is the simulator's exact one, a stand-in for real stereo matching. It kept the project about navigation. It is also the largest gap to the real car."],
-        ["One node owns the car", "Driving the wheels and reporting position are done by one node, because two programs holding the same simulated car broke each other."]),
-      dl(["The floor looked like a wall", "Floor points were marked as obstacles: 2,243 of 6,400 cells. A goal 2 m away came back as a 14 m path and the car stood still. The floor appeared to rise with distance and crossed the 0.15 m line. Raising it to 0.35 m fixed it."],
-        ["The wheels spun in place", "The rear wheels turned at the right speed and the car barely moved. The simulator had turned each round wheel into a rough many-sided shape. Giving the wheels a sphere to roll on fixed it."],
-        ["Driving stopped when position reporting started", "Two scripts each took hold of the simulated car and cancelled each other's hold. They became one node."],
-        ["Data that was listed but never arrived", "The two sides of the link used different versions of the same transport and failed silently over shared memory. Forcing plain network transport fixed it."],
-        ["Points that would not show", "The points and the car's position were stamped by two different clocks. Everything was moved to one clock."],
-        ["It kept reversing into a wall", "The cameras look forward, left and right. Backing out of a dead end, the car could not see the wall behind it and went on reversing into it. A virtual bumper fixed that: if the car is told to move and has not moved for a second, the place 0.7 m that way is marked as an obstacle, like anything a camera saw, and the wheels stop."]),
-      p("All of this is in simulation.")
-        + `<table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody>
-            <tr><td>Goal 11 m ahead, two obstacles</td><td>Reached. Swerved 0.13 m right, then 0.12 m left, stopped at 10.81 m (tolerance 0.35 m)</td></tr>
-            <tr><td>Posts outside the front camera's view</td><td>Passed, once the side cameras were added</td></tr>
-            <tr><td>A 2.4 m wide corner</td><td>Driven without touching the walls</td></tr>
-            <tr><td>A person ahead</td><td>Detected at 0.82 confidence, about 18 frames a second; the car stops and goes on</td></tr>
-            <tr><td>A closed maze with four corners</td><td><b>Failed</b> after the first corner</td></tr></tbody></table>`
-        + p("The maze is the honest limit. The virtual bumper stopped the endless reversing and stopped the car from cheating around the outside of the maze. It did not get it through.",
-          "The conclusion written down at the time: a maze like that needs a map."),
-      ul("Real stereo matching in place of the simulator's depth.", "The same stack on the real car: a Jetson for the computing, motor drivers for steering and drive.", "A language model choosing the goal. The small node that accepts a goal as text is already there.")
-        + p("None of these is done yet."),
-    ],
-  },
-};
-
 /* ---- page shell ---- */
 const CSS = `
+:lang(ko){word-break:keep-all;overflow-wrap:break-word}   /* Korean breaks between words, not inside them */
 :root{--bg:#0a0f0d;--ink:#e6ebe4;--ink-2:#93a199;--ink-3:#5d6b64;--line:#1f2a25;--now:#72b98e;--snake:#e0b84c;
   --dot:#1a231f;--leaf-lo:#1d2f26;--leaf:#37604b;--leaf-hi:#5f9478;--bark-lo:#1f1c19;--bark-hi:#74695b;--rain:#a9c4b8;
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -267,9 +116,9 @@ const SOON = [
   ["blog", "Blog", "Older posts, moving over from the previous site."],
 ];
 const MENU = [...SOON.slice(0, 2), ["keynotes", "Keynotes"], ...SOON.slice(2)];   // menu order: Study, Principles, Keynotes, Blog
-const nav = (root, current) => `<nav class="nav" aria-label="Site"><a class="me" href="${root}index.html">Rainyforest</a><ul>
+const nav = (root, current, other = { href: "#", code: "ko", label: "한국어" }) => `<nav class="nav" aria-label="Site"><a class="me" href="${root}index.html">Rainyforest</a><ul>
 <li><a href="${root}work/index.html"${current === "work" ? ' aria-current="page"' : ""}>Experience</a></li>${MENU.map(([slug, name]) => `<li><a href="${root}${slug}/index.html"${current === slug ? ' aria-current="page"' : ""}>${name}</a></li>`).join("")}<li><a href="#">CV</a></li>
-</ul><a class="lang" href="#" lang="ko">한국어</a></nav>`;
+</ul><a class="lang" href="${other.href}" lang="${other.code}">${other.label}</a></nav>`;
 const soonPage = ([slug, name, what]) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name} — Rainyforest</title><style>${CSS}
 :root{--floor-lo:#18211d;--floor-hi:#2c3b34;--snake-2:#8a6a22;--snake-hi:#f3dd92;--tongue:#d2654e}
 html,body{height:100%}body{overflow:hidden}.soon{position:fixed;inset:0;width:100%;height:100%;z-index:0}
@@ -285,9 +134,9 @@ ${nav("../", slug)}<main class="soon-main"><div class="soon-text"><p class="kick
 <p>${what}</p><p>Not built yet. The snake is on it.</p>
 <p class="links"><a href="../work/index.html">See the experience →</a><a href="../index.html">Home</a></p></div></main>
 <script src="../soon.js"></script></body></html>`;
-const shell = ({ root, title, body, script = "", rain = "none" }) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} — Rainyforest</title><style>${CSS}</style></head><body>
+const shell = ({ root, title, body, script = "", rain = "none", lang = "en", other, footer = EN.UI.footer }) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} — Rainyforest</title><style>${CSS}</style></head><body>
 <canvas class="forest" aria-hidden="true" data-rain="${rain}"></canvas>
-${nav(root, "work")}${body}<footer>A preview. The site is still being built.</footer><script src="${root}forest.js"></script>${script ? `<script>${script}</script>` : ""}</body></html>`;
+${nav(root, "work", other)}${body}<footer>${footer}</footer><script src="${root}forest.js"></script>${script ? `<script>${script}</script>` : ""}</body></html>`;
 const out = (path, html) => { mkdirSync(dirname(join(HERE, path)), { recursive: true }); writeFileSync(join(HERE, path), html); console.log("wrote", path); };
 
 /* ---- where a click on an experience goes: the visual explanation if there is one, otherwise the write-up ---- */
@@ -459,28 +308,36 @@ ${lanes.map((lane) => `<section class="lane"><h2>${lane}</h2>${EXPERIENCES.filte
 ${e.slug ? `<p class="see">${e.story ? `<a class="visual" href="${e.slug}/story/index.html">Visual explanation →</a>` : ""}<a href="${e.slug}/index.html">Write-up →</a></p>` : `<p class="see soon">One line only</p>`}</article>`).join("")}</section>`).join("")}
 </div></main>` }));
 
-/* ---- write-ups ---- */
+/* ---- write-ups: one page per experience and language. English is at work/<slug>/, Korean at ko/work/<slug>/.
+        A Korean page exists only where the Korean text has been written; the two versions link to each other ---- */
 const railScript = `const links=[...document.querySelectorAll('.rail a')];
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))},{rootMargin:'-20% 0px -65% 0px'});
 document.querySelectorAll('.step').forEach(s=>io.observe(s));`;
 const paged = EXPERIENCES.filter((e) => e.slug);
-paged.forEach((e, i) => {
-  const c = CONTENT[e.slug], id = (n) => `step-${n + 1}`, nextE = paged[(i + 1) % paged.length];
-  const meta = c ? c.meta : [["Kind", e.lane], ["Where", e.org], ["When", e.when], ["Role", e.role]];
-  out(`work/${e.slug}/index.html`, shell({ root: "../../", title: e.title, script: railScript, body: `<main><div class="wrap">
-<p class="crumb"><a href="../index.html">Experience</a> / ${e.lane}</p>
+const writeup = (e, i, L) => {
+  const { STEPS, UI, CONTENT } = L, ko = UI.lang === "ko", c = CONTENT[e.slug], id = (n) => `step-${n + 1}`;
+  const base = ko ? "../../../" : "../../", en = `${base}work/`;                    // the site's root, and the English experience pages
+  const DRAFT = `<span class="draft" title="${UI.draftTitle}">${UI.draft}</span>`;
+  const meta = c ? c.meta : [[UI.meta.Kind, UI.lanes[e.lane] ?? e.lane], [UI.meta.Where, e.org], [UI.meta.When, e.when], [UI.meta.Role, e.role]];
+  // the next write-up: in this language if it has been written, otherwise wherever a click on that experience goes
+  const nextE = paged[(i + 1) % paged.length], nextC = CONTENT[nextE.slug];
+  const nextHref = ko && nextC ? `../${nextE.slug}/index.html` : `${en}${nextE.slug}/${nextE.story ? "story/" : ""}index.html`;
+  const next = `<p class="next"><a href="${en}index.html">${UI.all}</a><a href="${nextHref}">${UI.next(nextC ? nextC.title : nextE.title)}</a></p>`;
+  const other = ko ? { href: `${en}${e.slug}/index.html`, code: "en", label: "English" } : KO.CONTENT[e.slug] ? { href: `../../ko/work/${e.slug}/index.html`, code: "ko", label: "한국어" } : undefined;
+  out(`${ko ? "ko/" : ""}work/${e.slug}/index.html`, shell({ root: base, title: c ? c.title : e.title, script: railScript, lang: UI.lang, other, footer: UI.footer, body: `<main><div class="wrap">
+<p class="crumb"><a href="${en}index.html">${UI.crumb}</a> / ${UI.lanes[e.lane] ?? e.lane}</p>
 <h1>${c ? c.title : e.title}</h1>
 <p class="lead">${c ? c.outcome : e.summary}${c && c.draft && c.draft.lead ? " " + DRAFT : ""}</p>
 <dl class="meta">${meta.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
-<p class="see">${e.story ? `<a class="visual" href="story/index.html">Visual explanation →</a>` : `<span class="soon">Visual explanation: ${e.tier === "deep" ? "planned" : "none"}</span>`}</p>
-${c && c.draft ? `<p class="draft-note">${DRAFT} marks text written with AI from ${c.draft.from}. The author has not reviewed it yet; the tag comes off a section once they have.</p>` : ""}
-${c ? "" : `<div class="writeup"><div><p class="empty">This write-up is in progress. It will answer the same eight questions as the others: ${STEPS.map(([name]) => name).join(", ")}.</p>
-<p class="next"><a href="../index.html">← All experience</a><a href="../${nextE.slug}/${nextE.story ? "story/" : ""}index.html">Next: ${nextE.title} →</a></p></div></div>`}
+<p class="see">${e.story ? `<a class="visual" href="${en}${e.slug}/story/index.html">${UI.visual}</a>` : `<span class="soon">${e.tier === "deep" ? UI.visualPlanned : UI.visualNone}</span>`}</p>
+${c && c.draft ? `<p class="draft-note">${UI.draftNote(DRAFT, c.draft.from)}</p>` : ""}
+${c ? "" : `<div class="writeup"><div><p class="empty">${UI.empty(STEPS.map(([name]) => name).join(", "))}</p>${next}</div></div>`}
 ${!c ? "" : `<div class="writeup"><nav class="rail" aria-label="Steps"><ol>${STEPS.map(([name], n) => `<li><a href="#${id(n)}">${name}</a></li>`).join("")}</ol></nav>
-<div>${STEPS.map(([name, ask], n) => `<section class="step" id="${id(n)}"><header><span class="no">${String(n + 1).padStart(2, "0")}</span><h2>${name}${c && c.draft && c.draft.steps[n] ? " " + DRAFT : ""}</h2><p class="ask">${ask}</p></header>
+<div>${STEPS.map(([name, ask], n) => `<section class="step" id="${id(n)}"><header><span class="no">${String(n + 1).padStart(2, "0")}</span><h2>${name}${c.draft && c.draft.steps[n] ? " " + DRAFT : ""}</h2><p class="ask">${ask}</p></header>
 ${c.steps[n]}</section>`).join("")}
-${c.part ? `<p class="who" style="color:var(--ink-2);font-size:var(--step--1)"><b style="color:var(--ink)">My part.</b> ${c.part}</p>` : ""}
-${c.now ? `<aside class="now"><strong>Re-decomposed on ${c.now.date}</strong>${c.now.text}</aside>` : ""}
-<p class="next"><a href="../index.html">← All experience</a><a href="../${nextE.slug}/${nextE.story ? "story/" : ""}index.html">Next: ${nextE.title} →</a></p>
+${c.part ? `<p class="who" style="color:var(--ink-2);font-size:var(--step--1)"><b style="color:var(--ink)">${UI.myPart}</b> ${c.part}</p>` : ""}
+${c.now ? `<aside class="now"><strong>${UI.redone(c.now.date)}</strong>${c.now.text}</aside>` : ""}
+${next}
 </div></div>`}</div></main>` }));
-});
+};
+paged.forEach((e, i) => { writeup(e, i, EN); if (KO.CONTENT[e.slug]) writeup(e, i, KO); });
