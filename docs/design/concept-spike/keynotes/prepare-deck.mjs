@@ -7,6 +7,7 @@
 //   4. teaches the player two things, by a small patch to its script: to tell the page around it which step it is on,
 //      and to go forward or back when that page asks. That is what lets a caption follow each animation step
 //   5. makes sure captions.json has one entry per step, keeping what is already written
+//   6. makes six small preview images, spread over the deck, for the programme page
 //
 //   KEYNOTE_FILE=/path/to/deck.key node keynotes/prepare-deck.mjs <slug> --export     export, then prepare (also makes poster.jpg from the first slide)
 //   node keynotes/prepare-deck.mjs <slug>                                             prepare from the last export
@@ -28,7 +29,7 @@ const SRC = join(REPO, ".keynote-export", DECK), DST = join(HERE, DECK, "deck");
 if (process.argv.includes("--export")) {
   const file = process.env.KEYNOTE_FILE, app = process.env.KEYNOTE_APP || "Keynote";
   if (!file || !existsSync(file)) throw new Error("set KEYNOTE_FILE to the .key file to export");
-  rmSync(SRC, { recursive: true, force: true });
+  rmSync(SRC, { recursive: true, force: true }); rmSync(`${SRC}-img`, { recursive: true, force: true });
   mkdirSync(dirname(SRC), { recursive: true });                       // Keynote will not create the folder above its export
   execFileSync("osascript", ["-e", `
     tell application "${app}"
@@ -36,6 +37,7 @@ if (process.argv.includes("--export")) {
       set doc to open POSIX file "${file}"
       delay 2
       export doc to POSIX file "${SRC}" as HTML
+      export doc to POSIX file "${SRC}-img" as slide images with properties {image format:JPEG, compression factor:0.6}
       close doc saving no
       if not wasRunning then quit
     end tell`], { stdio: "inherit" });
@@ -50,6 +52,7 @@ if (!existsSync(join(SRC, "index.html"))) throw new Error(`no export at ${SRC}: 
 
 const isMovie = (name) => /\.(mp4|mov|m4v)$/i.test(name);
 const header = JSON.parse(readFileSync(join(SRC, "assets", "header.json"), "utf8"));
+const header0 = [...header.slideList];                                   // the export's own order, before any slide is left out
 const withMovie = header.slideList.filter((id) => readdirSync(join(SRC, "assets", id, "assets")).some(isMovie));
 const keep = header.slideList.filter((id) => !withMovie.includes(id));
 
@@ -75,7 +78,19 @@ writeFileSync(playerPath, player);
 const steps = keep.reduce((n, id) => n + JSON.parse(readFileSync(join(SRC, "assets", id, `${id}.json`), "utf8")).events.length, 0);
 const capPath = join(HERE, DECK, "captions.json"), old = existsSync(capPath) ? JSON.parse(readFileSync(capPath, "utf8")) : {};
 writeFileSync(capPath, JSON.stringify(Object.fromEntries(Array.from({ length: steps }, (_, i) => [String(i + 1), old[String(i + 1)] || ""])), null, 2) + "\n");
-writeFileSync(join(HERE, DECK, "deck.json"), JSON.stringify({ slides: keep.length, steps, leftOut: withMovie.length }) + "\n");
+// previews for the programme page: six slides spread over the deck, small. Slides are exported as images next to the HTML export
+let previews = 0;
+const imgDir = `${SRC}-img`;
+if (existsSync(imgDir)) {
+  const no = (name) => Number((name.match(/(\d+)\.jpe?g$/i) || [0, 0])[1]);
+  const images = readdirSync(imgDir).filter((n) => /\.jpe?g$/i.test(n)).sort((a, b) => no(a) - no(b));
+  const usable = images.filter((_, i) => !withMovie.includes(header0[i]));                 // image i is slide i of the export
+  const out = join(HERE, DECK, "preview"); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  const picks = [...new Set(Array.from({ length: 6 }, (_, i) => Math.round(i * (usable.length - 1) / 5)))];
+  picks.forEach((at, i) => execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "76", "-Z", "640", join(imgDir, usable[at]), "--out", join(out, `${i + 1}.jpg`)], { stdio: "ignore" }));
+  previews = picks.length;
+}
+writeFileSync(join(HERE, DECK, "deck.json"), JSON.stringify({ slides: keep.length, steps, leftOut: withMovie.length, previews }) + "\n");
 
 const size = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(dir, e.name)) : statSync(join(dir, e.name)).size), 0);
 console.log(`${DECK}: ${keep.length} slides, ${steps} steps, ${(size(DST) / 1e6).toFixed(1)} MB; left out ${withMovie.length} slide(s) with a movie`);

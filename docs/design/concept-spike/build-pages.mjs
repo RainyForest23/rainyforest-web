@@ -158,7 +158,7 @@ const DECKS = JSON.parse(readFileSync(join(HERE, "keynotes", "decks.json"), "utf
 for (const DECK of DECKS) {
 const deckDir = join(HERE, "keynotes", DECK.slug), LIVE = existsSync(join(deckDir, "deck", "index.html"));
 const DECK_STEPS = LIVE ? JSON.parse(readFileSync(join(deckDir, "deck.json"), "utf8")).steps : DECK.stills;
-DECK.steps = DECK_STEPS;
+DECK.steps = DECK_STEPS; DECK.previews = LIVE ? JSON.parse(readFileSync(join(deckDir, "deck.json"), "utf8")).previews || 0 : 0;
 const CAPTIONS = LIVE ? JSON.parse(readFileSync(join(deckDir, "captions.json"), "utf8")) : {};   // one caption per animation step, keyed by step number; written by the author
 out(`keynotes/${DECK.slug}/index.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${DECK.title} — Keynotes — Rainyforest</title><style>${CSS}
 :root{--floor-lo:#18211d;--floor-hi:#2c3b34;--snake-2:#8a6a22;--snake-hi:#f3dd92}
@@ -251,42 +251,59 @@ ${nav("../../", "keynotes")}<main class="cinema-main"><div class="cinema">
 </script></body></html>`);
 }
 
-/* ---- the programme: one line strung between the trees for each year, newest first; on it, a poster per deck,
-        hanging by two strings. A poster opens that deck's cinema. Under prefers-reduced-motion the posters hang straight ---- */
+/* ---- the programme: the page you choose a deck from. One deck is featured at the top, large, with a Play button;
+        under it the decks sit in rows by kind, each row a strip that scrolls sideways. Pointing at a deck flips
+        through a few of its slides. A deck opens its cinema ---- */
 const yearOf = (d) => (String(d.when).match(/\d{4}/) || ["—"])[0];
 const MONTHS = "JanFebMarAprMayJunJulAugSepOctNovDec";
-const dateOf = (d) => Number(yearOf(d)) * 12 + Math.max(0, MONTHS.indexOf(String(d.when).slice(0, 3)) / 3);   // for newest-first order inside a year
-const programme = (decks, { root, poster, href, note = "" }) => {
-  const years = [...new Set(decks.map(yearOf))].sort().reverse();
+const dateOf = (d) => Number(yearOf(d)) * 12 + Math.max(0, MONTHS.indexOf(String(d.when).slice(0, 3)) / 3);
+const programme = (decks, { root, poster, preview, href, note = "" }) => {
+  // the shelves: every deck first, newest on the left; then one shelf per kind, once a kind has enough decks to be worth its own
+  const kinds = [...new Set(decks.map((d) => d.row).filter(Boolean))].filter((r) => decks.filter((d) => d.row === r).length >= 3);
+  const rows = [["All keynotes", decks], ...kinds.map((r) => [r, decks.filter((d) => d.row === r)])], first = decks[0];
+  const meta = (d) => [d.when, d.where, d.steps ? `${d.steps} steps` : "", d.note].filter(Boolean).join(" · ");
+  const pic = (d) => `<img alt="" src="${poster(d)}"${d.previews ? ` data-previews="${Array.from({ length: d.previews }, (_, i) => preview(d, i + 1)).join(" ")}"` : ""}><img class="pv" alt="">`;
   return shell({ root, title: "Keynotes", rain: "none", body: `<style>
-.year{position:relative;margin-top:clamp(2.6rem,6vw,3.8rem)}
-.year::before{content:"";position:absolute;left:-1.5rem;right:-1.5rem;top:1.7rem;border-top:2px dotted var(--bark-hi)}      /* the line */
-.year h2{position:relative;display:inline-block;margin:0;padding:.15rem .55rem;font:600 var(--step--1) var(--mono);color:var(--bg);background:var(--bark-hi);transform:rotate(-2deg)}   /* the year, on a small board */
-.line{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr));gap:3.6rem 1.6rem;padding-top:1.9rem}
-.poster{display:block;text-decoration:none;transform-origin:50% -1.9rem;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.poster:nth-child(3n+1){transform:rotate(-.8deg)}.poster:nth-child(3n+2){transform:rotate(.5deg)}.poster:nth-child(3n){transform:rotate(-.3deg)}
-.poster:hover,.poster:focus-visible{transform:none}
-.poster .pic{position:relative;aspect-ratio:16/9;background:#000;outline:1px solid var(--ink-3)}
-.poster .pic::before,.poster .pic::after{content:"";position:absolute;bottom:100%;height:1.9rem;border-left:1px solid var(--ink-3)}   /* the two strings */
-.poster .pic::before{left:14%}.poster .pic::after{right:14%}
-.poster img{display:block;width:100%;height:100%;object-fit:cover}
-.poster h3{margin:.75rem 0 0;font-size:var(--step-0);font-weight:600;color:var(--ink)}
-.poster p{margin:.15rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}
-.poster .flag{color:#d2654e}
-@media (prefers-reduced-motion:reduce){.poster,.poster:nth-child(n){transform:none;transition:none}}
-</style><main><div class="wrap">
-<h1>Keynotes</h1><p class="lead">Talks and project presentations. Each one plays on the forest screen with its own animations, one step at a time.</p>${note}
-${years.map((y) => `<section class="year"><h2>${y}</h2><div class="line">${decks.filter((d) => yearOf(d) === y).sort((p, q) => dateOf(q) - dateOf(p)).map((d) => `<a class="poster" href="${href(d)}"><div class="pic"><img alt="" src="${poster(d)}" loading="lazy"></div><h3>${d.title}</h3><p>${d.when} · ${d.where}</p>${d.flag ? `<p class="flag">${d.flag}</p>` : ""}</a>`).join("")}</div></section>`).join("")}
-</div></main>` }).replace('aria-current="page">Experience', '>Experience').replace('keynotes/index.html">Keynotes', 'keynotes/index.html" aria-current="page">Keynotes');
+.wrap.browse{max-width:76rem}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(1.2rem,3vw,2.5rem);align-items:center;margin-top:.5rem}
+.hero .kicker{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--snake)}
+.hero h1{font-size:clamp(2rem,1.2rem + 3.2vw,3.6rem);margin:0}
+.hero .facts{margin:.7rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}
+.hero .blurb{margin:.9rem 0 0;color:var(--ink-2);max-width:32rem}
+.play{display:inline-block;margin-top:1.3rem;padding:.6rem 1.3rem;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}.play:hover,.play:focus-visible{background:var(--snake)}
+.pic{position:relative;display:block;aspect-ratio:16/9;background:#000;outline:1px solid var(--ink-3);overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pic .pv{opacity:0;transition:opacity .45s}.pic .pv.on{opacity:1}
+.shelf{margin-top:clamp(2.2rem,5vw,3.2rem)}.shelf h2{margin:0 0 .8rem;font-size:var(--step-1);font-weight:600}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(13.5rem,24vw,18rem);gap:1rem;overflow-x:auto;padding:.7rem .25rem 1rem;margin:0 -.25rem;scroll-snap-type:x proximity;scrollbar-width:thin}
+.card{display:block;text-decoration:none;scroll-snap-align:start;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.card h3{margin:.65rem 0 0;font-size:var(--step-0);font-weight:600;color:var(--ink)}
+.card p{margin:.15rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}.card .flag{color:#d2654e}
+.card:hover,.card:focus-visible{transform:scale(1.045)}.card:hover .pic,.card:focus-visible .pic{outline-color:var(--ink)}
+@media (max-width:48rem){.hero{grid-template-columns:minmax(0,1fr)}.hero .pic{order:-1}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover,.card:focus-visible{transform:none}.pic .pv{transition:none}}
+</style><main><div class="wrap browse">
+<section class="hero"><div><p class="kicker">Keynotes · now showing</p><h1>${first.title}</h1><p class="facts">${meta(first)}</p><p class="blurb">${first.blurb || ""}</p><a class="play" href="${href(first)}">▶ Play</a></div>
+<a class="pic" href="${href(first)}" data-auto aria-label="Play ${first.title}">${pic(first)}</a></section>${note}
+${rows.map(([r, list]) => `<section class="shelf"><h2>${r}</h2><div class="strip">${[...list].sort((p, q) => dateOf(q) - dateOf(p)).map((d) => `<a class="card" href="${href(d)}"><span class="pic">${pic(d)}</span><h3>${d.title}</h3><p>${[d.when, d.row].filter(Boolean).join(" · ")}</p><p>${[d.steps ? `${d.steps} steps` : "", d.note].filter(Boolean).join(" · ")}</p>${d.flag ? `<p class="flag">${d.flag}</p>` : ""}</a>`).join("")}</div></section>`).join("")}
+</div></main>`, script: `// pointing at a deck flips through a few of its slides; the featured one does so by itself
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+for (const pic of document.querySelectorAll(".pic")) {
+  const base = pic.querySelector("img[data-previews]"), pv = pic.querySelector(".pv"); if (!base) continue;
+  const list = base.dataset.previews.split(" "), host = pic.closest(".card") || pic; let at = 0, timer = 0;
+  const step = () => { const img = new Image(); img.onload = () => { pv.src = img.src; pv.classList.add("on"); }; img.src = list[at++ % list.length]; };
+  const start = () => { if (timer || still.matches) return; step(); timer = setInterval(step, 1500); };
+  const stop = () => { clearInterval(timer); timer = 0; at = 0; pv.classList.remove("on"); };
+  if (pic.hasAttribute("data-auto")) { if (!still.matches) { at = 1; timer = setInterval(step, 2600); } continue; }
+  host.addEventListener("pointerenter", start); host.addEventListener("pointerleave", stop); host.addEventListener("focus", start); host.addEventListener("blur", stop);
+}` }).replace('aria-current="page">Experience', '>Experience').replace('keynotes/index.html">Keynotes', 'keynotes/index.html" aria-current="page">Keynotes');
 };
-// with no approved deck the section shows its "under construction" page
-out("keynotes/index.html", DECKS.length ? programme(DECKS, { root: "../", poster: (d) => `${d.slug}/poster.jpg`, href: (d) => `${d.slug}/index.html` }) : soonPage(["keynotes", "Keynotes", "Talks, playable in the page."]));
+out("keynotes/index.html", DECKS.length ? programme(DECKS, { root: "../", poster: (d) => `${d.slug}/poster.jpg`, preview: (d, n) => `${d.slug}/preview/${n}.jpg`, href: (d) => `${d.slug}/index.html` }) : soonPage(["keynotes", "Keynotes", "Talks, playable in the page."]));
 
 // Local review only: KEYNOTE_REVIEW=<folder with review-decks.json, posters/ and the exports> lays out every candidate
 // deck the same way, so the author can choose before anything goes online. Nothing here is published.
 if (process.env.KEYNOTE_REVIEW) {
   const dir = process.env.KEYNOTE_REVIEW, list = JSON.parse(readFileSync(join(dir, "review-decks.json"), "utf8"));
-  writeFileSync(join(dir, "programme.html"), programme(list, { root: relative(dir, HERE) + "/", poster: (d) => `posters/${d.slug}.jpg`, href: (d) => `${d.slug}/index.html`,
+  writeFileSync(join(dir, "programme.html"), programme(list, { root: relative(dir, HERE) + "/", poster: (d) => `posters/${d.slug}.jpg`, preview: (d, n) => `${d.slug}/preview/${n}.jpg`, href: (d) => `${d.slug}/index.html`,
     note: `<p class="lead" style="color:#d2654e">Local review: candidates only, not online. Red notes are what to check before choosing.</p>` }));
   console.log("wrote", join(dir, "programme.html"));
 }

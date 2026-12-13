@@ -1,3 +1,6 @@
 [
-  { "slug": "tesla-jr", "title": "Tesla Jr.", "when": "Jun 2026", "where": "Intelligent Robotics, final presentation" }
+  { "slug": "tesla-jr", "title": "Tesla Jr.", "when": "Jun 2026", "where": "Intelligent Robotics, final presentation", "row": "Projects",
+    "blurb": "A car-like robot that drives to a goal on cameras alone, with no map. The final presentation of a one-person course project.", "note": "Slides in Korean" },
+  { "slug": "git-github-guide", "title": "Git & GitHub guide", "when": "Jan 2026", "where": "A guide for teammates new to Git", "row": "Guides",
+    "blurb": "Why a shared file breaks, what Git and GitHub each do, and the handful of commands a team needs to work on one codebase.", "note": "Slides in Korean" }
 ]
