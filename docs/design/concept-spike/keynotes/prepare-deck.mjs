@@ -29,6 +29,7 @@ if (process.argv.includes("--export")) {
   const file = process.env.KEYNOTE_FILE, app = process.env.KEYNOTE_APP || "Keynote";
   if (!file || !existsSync(file)) throw new Error("set KEYNOTE_FILE to the .key file to export");
   rmSync(SRC, { recursive: true, force: true });
+  mkdirSync(dirname(SRC), { recursive: true });                       // Keynote will not create the folder above its export
   execFileSync("osascript", ["-e", `
     tell application "${app}"
       set wasRunning to running
