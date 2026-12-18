@@ -81,8 +81,57 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <canvas class="forest" aria-hidden="true" data-rain="none"></canvas>
 <nav class="nav" aria-label="Site"><a class="me" href="../index.html">Rainyforest</a><ul>
 <li><a href="../work/index.html" >Experience</a></li><li><a href="../study/index.html" aria-current="page">Study</a></li><li><a href="../principles/index.html">Principles</a></li><li><a href="../keynotes/index.html">Keynotes</a></li><li><a href="../blog/index.html">Blog</a></li><li><a href="#">CV</a></li>
-</ul><a class="lang" href="#" lang="ko">한국어</a></nav><main><div class="wrap">
-<p class="crumb">Study</p><h1>Study</h1>
-<p class="lead">Notes from studying Palantir Foundry, in three tracks. Nothing from interviews goes here.</p>
-<section class="lane"><h2>Track 1</h2><article class="row"><span class="when">Starts here.</span><div><h3>Foundry deep dive</h3><p class="sum">How Palantir Foundry works, taken apart piece by piece from the public documentation: the ontology, pipelines, lineage, actions.</p></div><p class="see soon">No notes yet</p></article></section><section class="lane"><h2>Track 2</h2><article class="row"><span class="when">Not started</span><div><h3>Hands-on</h3><p class="sum">What I did in Palantir Learning courses and in AIP exercises, written up as a log: what the task was, what I built, what I got wrong.</p></div><p class="see soon">No notes yet</p></article></section><section class="lane"><h2>Track 3</h2><article class="row"><span class="when">Not started</span><div><h3>Foundry in Python</h3><p class="sum">Building a small Foundry of my own in Python, one part at a time, to find out what each part is actually for.</p></div><p class="see soon">No notes yet</p></article></section>
-</div></main><footer>A preview. The site is still being built.</footer><script src="../forest.js"></script></body></html>
+</ul><a class="lang" href="#" lang="ko">한국어</a></nav><style>
+.study .lead{max-width:40rem}
+.sample{margin:1rem 0 0;padding:.55rem .8rem;border-left:3px solid var(--snake);color:var(--ink-2);font-size:var(--step--1)}
+/* list page */
+.projects{display:grid;gap:1.2rem;margin-top:2rem}
+.proj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem 1.5rem;padding:1.2rem 1.3rem;border:1px solid var(--ink-3);text-decoration:none;color:inherit;background:var(--bg);transition:border-color .2s}
+.proj:hover,.proj:focus-visible{border-color:var(--snake)}
+.proj h2{margin:0;font-size:var(--step-1)}.proj .q{margin:.2rem 0 0;color:var(--ink-2)}.proj .when{grid-column:2;grid-row:1;font:var(--step--1) var(--mono);color:var(--ink-3);white-space:nowrap}
+.proj .mini{grid-column:1 / -1;display:flex;align-items:flex-end;gap:.9rem;margin-top:.7rem;font:var(--step--1) var(--mono);color:var(--ink-3)}
+.sapling{display:inline-grid;grid-auto-flow:column;align-items:end;gap:3px;height:1.6rem}.sapling i{display:block;width:5px;border-top:5px dotted var(--leaf-hi,#5f9478)}
+.recent{margin-top:2.6rem}.recent h2{font-size:var(--step-1);margin:0 0 .6rem}
+.recent ol{list-style:none;margin:0;padding:0}.recent li{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:1rem;padding:.55rem 0;border-top:1px dotted var(--ink-3)}
+.recent .d{font:var(--step--1) var(--mono);color:var(--ink-3)}.recent a{color:var(--ink);text-decoration:none}.recent a:hover{text-decoration:underline dotted;text-underline-offset:.25em}.recent .p{color:var(--ink-3);font-size:var(--step--1);margin-left:.6em}
+/* project page: a trunk with a branch per note, newest at the top */
+.facts{display:flex;flex-wrap:wrap;gap:.3rem 1.6rem;margin:.9rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}.facts b{color:var(--ink-2);font-weight:500}
+.tree{position:relative;list-style:none;margin:2.4rem 0 0;padding:0}
+.tree::before{content:"";position:absolute;left:50%;top:0;bottom:0;margin-left:-2px;border-left:4px dotted #74695b}
+.tree>li{position:relative;width:50%;padding:0 0 1.6rem}
+.tree>li.l{padding-right:2.2rem;text-align:right}.tree>li.r{margin-left:50%;padding-left:2.2rem}
+.tree>li::before{content:"";position:absolute;top:1.05rem;width:2.2rem;border-top:3px dotted #74695b;transition:border-color .2s}
+.tree>li.l::before{right:0}.tree>li.r::before{left:0}
+.branch{display:inline-block;max-width:24rem;text-align:left;padding:.75rem .95rem;border:1px solid var(--ink-3);background:var(--bg);text-decoration:none;color:inherit;transition:border-color .2s}
+.tree>li:hover::before,.tree>li:focus-within::before{border-top-color:var(--snake)}.branch:hover,.branch:focus-visible{border-color:var(--snake)}
+.branch .d{display:block;font:var(--step--1) var(--mono);color:var(--snake)}.branch h3{margin:.2rem 0 0;font-size:var(--step-0);line-height:1.35}
+.branch .dec{margin:.35rem 0 0;color:var(--ink-2);font-size:var(--step--1)}
+.twigs{display:inline-flex;gap:4px;margin-top:.5rem}.twigs i{display:block;width:6px;height:6px;border-radius:50%;background:#5f9478}
+.seed{position:relative;width:50%;margin-left:50%;padding:0 0 0 2.2rem;font:var(--step--1) var(--mono);color:var(--ink-3)}
+.seed::before{content:"";position:absolute;left:-7px;top:.25rem;width:10px;height:10px;border-radius:50%;background:#74695b}
+.decomp-all{margin-top:2.8rem}.decomp-all h2{font-size:var(--step-1);margin:0 0 .3rem}.decomp-all p{margin:0 0 .8rem;color:var(--ink-2);font-size:var(--step--1)}
+/* the decomposition tree, drawn as an outline */
+.decomp,.decomp ul{list-style:none;margin:0;padding:0}.decomp ul{margin-left:.55rem;padding-left:1.1rem;border-left:2px dotted var(--ink-3)}
+.decomp li{position:relative;padding:.18rem 0}.decomp ul>li::before{content:"";position:absolute;left:-1.1rem;top:.95em;width:.8rem;border-top:2px dotted var(--ink-3)}
+.decomp .nd{color:var(--ink-2)}.decomp>li>.nd{color:var(--ink);font-weight:600}
+.decomp li.new>.nd{color:var(--ink);font-weight:600}.decomp li.focus>.nd{border-bottom:2px solid var(--snake)}
+.decomp .tag{font:normal .7rem var(--mono);color:var(--bg);background:var(--snake);padding:.05rem .35rem;margin-left:.5rem;vertical-align:.1em}
+.decomp .by{font:.75rem var(--mono);color:var(--ink-3);margin-left:.5rem;text-decoration:none}.decomp .by:hover{color:var(--ink)}
+/* note page */
+.where{margin:1.8rem 0 0;padding:1rem 1.1rem;border:1px solid var(--ink-3)}.where h2{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.note-body{margin-top:2rem;max-width:44rem}.note-body pre{overflow-x:auto;padding:.8rem 1rem;border:1px solid var(--ink-3);font:var(--step--1)/1.5 var(--mono)}
+.note-body table{border-collapse:collapse;margin:1rem 0}.note-body th,.note-body td{border-bottom:1px dotted var(--ink-3);padding:.4rem .8rem .4rem 0;text-align:left}
+.decided{margin:2rem 0 0;max-width:44rem;padding:.9rem 1.1rem;border-left:3px solid var(--snake);background:rgba(224,184,76,.06)}.decided b{display:block;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--snake);margin-bottom:.3rem}
+.nextup{margin:1.4rem 0 0;max-width:44rem}.nextup b{font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}.nextup ul{margin:.4rem 0 0}
+.walk{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 1.5rem;margin-top:2.6rem;padding-top:1rem;border-top:1px dotted var(--ink-3);font-size:var(--step--1)}.walk a{color:var(--ink-2);text-decoration:none}.walk a:hover{color:var(--ink)}
+@media (max-width:40rem){
+  .tree::before{left:.4rem}.tree>li,.tree>li.l,.tree>li.r{width:auto;margin-left:0;padding:0 0 1.3rem 2.2rem;text-align:left}.tree>li.l::before,.tree>li.r::before{left:.4rem;right:auto;width:1.8rem}
+  .seed{width:auto;margin-left:0;padding-left:2.2rem}.seed::before{left:.15rem}
+  .proj{grid-template-columns:minmax(0,1fr)}.proj .when{grid-column:1;grid-row:auto}.recent li{grid-template-columns:minmax(0,1fr);gap:.1rem}
+}
+</style><main class="study"><div class="wrap"><p class="crumb"><span>Study</span></p><h1>Study</h1>
+<p class="lead">One project at a time, written up as I go. Each project starts from one problem, and each dated note takes one more step in breaking it down.</p>
+<div class="projects"><a class="proj" href="foundry-in-python/index.html"><div><h2>Foundry in Python</h2><p class="q">What is each part of an ontology-first data platform actually for? Build a small one and find out.</p></div>
+<span class="when">2026.12.01 – 2026.12.12</span>
+<span class="mini"><span class="sapling" aria-hidden="true"><i style="height:1.04rem"></i><i style="height:1.04rem"></i><i style="height:1.04rem"></i></span>3 notes · latest: Links before actions</span></a></div>
+<section class="recent"><h2>Latest notes</h2><ol><li><span class="d">2026.12.12</span><span><a href="foundry-in-python/2026-12-12-links-before-actions/index.html">Links before actions</a><span class="p">Foundry in Python</span></span></li><li><span class="d">2026.12.05</span><span><a href="foundry-in-python/2026-12-05-what-is-an-object/index.html">What is an object, really?</a><span class="p">Foundry in Python</span></span></li><li><span class="d">2026.12.01</span><span><a href="foundry-in-python/2026-12-01-start-from-the-decision/index.html">Start from the decision, not the features</a><span class="p">Foundry in Python</span></span></li></ol></section></div></main><footer>A preview. The site is still being built.</footer><script src="../forest.js"></script></body></html>

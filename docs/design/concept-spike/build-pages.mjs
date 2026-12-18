@@ -8,6 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as EN from "./writeups/en.mjs";
 import * as KO from "./writeups/ko.mjs";
+import { buildStudy, loadStudy } from "./study/pages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -311,16 +312,8 @@ if (process.env.KEYNOTE_REVIEW) {
 /* ---- Study: the outline of the section. Private for now: publish.mjs puts it online only as an encrypted page
         (see there). This plain copy is for looking at locally. Notes themselves must not be written into this
         public repository; where they live is still to be decided ---- */
-const TRACKS = [
-  ["Foundry deep dive", "How Palantir Foundry works, taken apart piece by piece from the public documentation: the ontology, pipelines, lineage, actions.", "Starts here."],
-  ["Hands-on", "What I did in Palantir Learning courses and in AIP exercises, written up as a log: what the task was, what I built, what I got wrong.", ""],
-  ["Foundry in Python", "Building a small Foundry of my own in Python, one part at a time, to find out what each part is actually for.", ""],
-];
-out("study/notes.html", shell({ root: "../", title: "Study", body: `<main><div class="wrap">
-<p class="crumb">Study</p><h1>Study</h1>
-<p class="lead">Notes from studying Palantir Foundry, in three tracks. Nothing from interviews goes here.</p>
-${TRACKS.map(([name, what, note], i) => `<section class="lane"><h2>Track ${i + 1}</h2><article class="row"><span class="when">${note || "Not started"}</span><div><h3>${name}</h3><p class="sum">${what}</p></div><p class="see soon">No notes yet</p></article></section>`).join("")}
-</div></main>` }).replace('aria-current="page">Experience', '>Experience').replace('study/index.html">Study', 'study/index.html" aria-current="page">Study'));
+// Study: projects and dated notes (study/pages.mjs). Notes come from STUDY_NOTES, or the sample in this repository
+buildStudy({ projects: loadStudy(process.env.STUDY_NOTES || join(HERE, "study", "sample")), out, shell });
 
 /* ---- work index ---- */
 const lanes = [...new Set(EXPERIENCES.map((e) => e.lane))];
