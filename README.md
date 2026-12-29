@@ -50,7 +50,8 @@ node tesla-jr/build-story.mjs       # the visual explanation of Tesla Jr.
 node hiconsy/build-story.mjs        # the visual explanation of the Hiconsy subtitle pipeline
 node keynotes/prepare-deck.mjs      # make a Keynote HTML export fit to show: no movies, step reporting for captions (see the file's header)
 node check-links.mjs                # every internal link in the mock pages
-node publish.mjs --push             # put the mock online (gh-pages). Study is published only if a password is set, and then only encrypted
+node publish.mjs --push             # put the mock online (gh-pages), with clean addresses (work/ rather than work/index.html).
+                                    # Study: each area only if it has a password, and then only encrypted (study/publish-study.mjs)
 ```
 
 ## Develop

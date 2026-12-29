@@ -22,7 +22,8 @@ for (const page of pages) {
   for (const m of html.matchAll(/['"`]([\w./-]+\.html(?:#[\w-]+)?)['"`]/g)) found.add(m[1]);
   for (const raw of found) {
     if (/^(https?:|mailto:|data:|#|\$\{)/.test(raw) || raw.includes("${")) continue;
-    const [path, hash] = raw.split("#"), target = resolve(dirname(page), path.split("?")[0]);
+    const [path, hash] = raw.split("#"), at = resolve(dirname(page), path.split("?")[0] || ".");
+    const target = existsSync(at) && statSync(at).isDirectory() ? join(at, "index.html") : at;        // "x/" means x/index.html
     links++;
     if (!existsSync(target)) { broken.push(`${relative(ROOT, page)} -> ${raw} (no such file)`); continue; }
     if (hash && target.endsWith(".html") && !new RegExp(`id=["']${hash}["']`).test(readFileSync(target, "utf8"))) broken.push(`${relative(ROOT, page)} -> ${raw} (no such id)`);

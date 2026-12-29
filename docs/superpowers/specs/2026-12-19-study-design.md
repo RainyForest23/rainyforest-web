@@ -136,6 +136,17 @@ next:                       # 다음에 풀 마디
 - **온톨로지는 미룸:** Tool·Technique·Pitfall 사전은 2주 써 본 뒤, 실제로 그런 질문을 던지게 되면 객체로 올린다. 떠올릴 신호와 정의는 AI가 쓰지 않는다.
 - **빌드:** `STUDY_NOTES`를 주면 Study 페이지를 레포 밖(`STUDY_OUT`, 기본은 시스템 임시 폴더의 `rainyforest-study/`)에 쓴다. 레포 안을 가리키면 빌드가 멈춘다. `.gitignore`가 견본 말고는 `study/*/`를 막는다. (6절 남은 일 1번 해결)
 
+## 6.2 영역별 비밀번호 발행 (2026-12-29, 구현·브라우저 확인 완료)
+
+- **방식:** 노트 원문은 로컬에만. 발행할 때 페이지를 레포 밖 임시 폴더에 빌드하고, 영역(프로젝트)마다 그 영역의 비밀번호로 만든 열쇠로 페이지 전체를 암호화해 올린다. 읽는 사람이 비밀번호를 넣으면 브라우저 안에서 풀린다(PBKDF2-SHA256 60만 회 → AES-GCM 256, 영역마다 salt 하나, 페이지마다 iv). 비밀번호는 어디로도 보내지 않는다.
+- **비밀번호:** 영역마다 `STUDY_PASSWORD_<SLUG>` 또는 키체인 `rainyforest-study/<slug>`(예: `security add-generic-password -s rainyforest-study/python-1d1ps -a study -w`). 12자 이상. 비밀번호가 없는 영역은 올라가지 않는다. 어느 영역에도 없으면 Study는 "공사 중" 그대로다.
+- **한 번 열면:** 그 영역의 열쇠(비밀번호 아님)를 탭의 `sessionStorage`에 두어, 같은 탭에서는 그 영역의 다른 페이지를 다시 묻지 않는다. 틀린 비밀번호는 저장되지 않는다.
+- **공개되는 것:** Study 목록(영역마다 잠긴 카드, `_project.md`에 `listed: false`면 이름도 숨김), 잠금 화면, 페이지 수와 크기. **주소**는 비밀번호에서 만든 무작위 문자열(`study/<12자>/<12자>/`)이라 주제가 드러나지 않는다. 비밀번호를 바꾸면 주소도 바뀐다.
+- **잠금 문구:** `_project.md`의 `guard:`(기본 snake, Python 영역은 python). "A python is coiled around this part of Study. Say the password and it lets go." 여는 중 "Uncoiling…", 틀리면 "It did not let go. That is not the password." (2026-12-29 본인 요청, 공사 중 페이지의 "The snake is on it."과 같은 결)
+- **안전장치:** 발행 폴더에 읽을 수 있는 Study 페이지(노트 본문의 표식)가 하나라도 있으면 발행이 멈춘다. 암호문 안의 링크도 발행 주소로 다시 써서 확인한다.
+- **한계:** 이미 연 사람은 내용을 가질 수 있다(권한 회수 불가). 비밀번호 강도가 곧 보안이다. 특정한 사람에게만 열 영역은 도메인을 Cloudflare로 옮긴 뒤 Cloudflare Access로 바꾸는 것을 검토한다.
+- 코드: `concept-spike/study/publish-study.mjs`, `publish.mjs`가 부른다.
+
 ## 7. 확인 방법
 
 - 견본으로 보기: `cd docs/design/concept-spike && node build-pages.mjs && open study/notes.html`
