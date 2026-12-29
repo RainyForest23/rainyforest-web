@@ -10,10 +10,18 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { micromark } from "micromark";
 import { gfm, gfmHtml } from "micromark-extension-gfm";
+import { math, mathHtml } from "micromark-extension-math";
+import { createHighlighter } from "shiki";
 import YAML from "yaml";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const md = (s) => micromark(s, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+// Markdown with tables, $math$ (KaTeX, rendered at build time) and highlighted code blocks (Shiki, at build time too)
+const THEME = "vitesse-dark", hl = await createHighlighter({ themes: [THEME], langs: ["python", "bash", "json"] });
+const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const highlight = (html) => html.replace(/<pre><code class="language-([\w-]+)">([\s\S]*?)<\/code><\/pre>/g, (all, lang, code) =>
+  hl.getLoadedLanguages().includes(lang) ? hl.codeToHtml(unesc(code).replace(/\n$/, ""), { lang, theme: THEME }) : all);
+const md = (s) => highlight(micromark(s, { extensions: [gfm(), math()], htmlExtensions: [gfmHtml(), mathHtml()] }));
+const inline = (s) => md(String(s ?? "")).trim().replace(/^<p>([\s\S]*)<\/p>$/, "$1");     // one line of Markdown, without its paragraph
 const SEP = " / ";
 
 // read one Markdown file: the YAML block at the top, and the text under it
@@ -58,14 +66,15 @@ const drawTree = (node, { note = null, link = null } = {}) => {
 };
 // "[Draft]" in a note marks a line written by AI and not yet reviewed
 const drafts = (html) => html.replace(/\[Draft\]/g, '<span class="draft">[Draft]</span>');
-const VERDICT = { AC: ["ac", "AC"], dropped: ["dropped", "dropped"], TLE: ["bad", "TLE"], WA: ["bad", "WA"], RE: ["bad", "error"], open: ["open", "not tried"], idea: ["idea", ""] };
+// a candidate's verdict, in plain short words. LeetCode's own names: Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error
+const VERDICT = { accepted: ["ac", "accepted"], dropped: ["dropped", "dropped"], timeout: ["bad", "timed out"], wrong: ["bad", "wrong answer"], error: ["bad", "error"], open: ["open", "not tried"], idea: ["idea", ""] };
 // one problem's decomposition, kept short: a line per candidate with its verdict. Cost, result and the reason it was
 // kept or dropped appear only when the reader points at a line (or taps it, or reaches it with the keyboard)
 function problemTree(pr) {
-  const pop = (pairs) => { const rows = pairs.filter(([, v]) => v); return rows.length ? `<span class="pop" role="tooltip">${rows.map(([k, v]) => `<span><i class="k">${k}</i>${drafts(esc(v))}</span>`).join("")}</span>` : ""; };
+  const pop = (pairs) => { const rows = pairs.filter(([, v]) => v); return rows.length ? `<span class="pop" role="tooltip">${rows.map(([k, v]) => `<span><i class="k">${k}</i>${drafts(inline(v))}</span>`).join("")}</span>` : ""; };
   const line = (c) => { const [cls, word] = VERDICT[c.verdict] || ["idea", c.verdict || ""];
     const kids = (pr.candidates || []).filter((k) => k.parent === c.id);
-    return `<li class="v-${cls}"><span class="node" tabindex="0"><b class="cid">${esc(c.id)}</b><span class="lab">${esc(c.label)}</span>${word ? `<i class="vd">${word}</i>` : ""}${pop([["cost", c.cost], ["result", c.result], [c.verdict === "AC" ? "note" : "why", c.why], ["snag", c.snag]])}</span>${kids.length ? `<ol>${kids.map(line).join("")}</ol>` : ""}</li>`; };
+    return `<li class="v-${cls}"><span class="node" tabindex="0"><b class="cid">${esc(c.id)}</b><span class="lab">${inline(c.label)}</span>${word ? `<i class="vd">${word}</i>` : ""}${pop([["cost", c.cost], ["result", c.result], [c.verdict === "accepted" ? "note" : "why", c.why], ["snag", c.snag]])}</span>${kids.length ? `<ol>${kids.map(line).join("")}</ol>` : ""}</li>`; };
   return `<div class="ptree"><p class="hint">Point at a line for its cost and why.</p><ol>${pr.conditions ? `<li class="v-cond"><span class="node" tabindex="0"><b class="cid">·</b><span class="lab">Conditions</span>${pop([["", pr.conditions]])}</span></li>` : ""}${(pr.candidates || []).filter((c) => !c.parent).map(line).join("")}</ol></div>`;
 }
 // a day's note with problems: the text under each "## " heading belongs to the problem in the same place in the list
@@ -81,6 +90,7 @@ function problemBlocks(n) {
 const twigs = (n) => `<span class="twigs" aria-label="${n} new parts">${"<i></i>".repeat(Math.min(n, 8))}</span>`;
 const fmt = (d) => d.replace(/-/g, ".");
 
+const KATEX_CSS = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${JSON.parse(readFileSync(new URL("../../../../node_modules/katex/package.json", import.meta.url), "utf8")).version}/dist/katex.min.css">`;
 const CSS = `<style>
 .study .lead{max-width:40rem}
 .sample{margin:1rem 0 0;padding:.55rem .8rem;border-left:3px solid var(--snake);color:var(--ink-2);font-size:var(--step--1)}
@@ -134,7 +144,12 @@ const CSS = `<style>
 .v-open .lab{color:var(--ink-3)}.v-open .vd{border-style:dotted}.v-cond .lab{color:var(--ink-2)}
 .pop{display:none;position:absolute;left:0;top:calc(100% + .35rem);z-index:6;width:min(27rem,82vw);padding:.6rem .8rem;background:var(--bg);border:1px solid var(--ink-2);font-size:var(--step--1);line-height:1.5;color:var(--ink-2);cursor:auto}
 .node:hover .pop,.node:focus .pop{display:block}
-.pop span{display:block}.pop span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.pop>span{display:block}.pop>span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.note-body pre.shiki{background:#0d1411!important;border:1px solid var(--ink-3);padding:.85rem 1rem;overflow-x:auto;font:var(--step--1)/1.6 var(--mono)}
+.note-body :not(pre)>code,.pop code,.lab code,.decided code,.nextup code{font:.88em var(--mono);padding:.04rem .32rem;border:1px solid #2c3833;background:#0d1411;color:var(--ink)}
+.note-body .katex,.pop .katex{font-size:1.02em}.note-body .math-display{margin:1rem 0;overflow-x:auto}
+.note-body h4{margin:1.3rem 0 .3rem;font-size:var(--step-0)}
+.note-body .tne{margin:.5rem 0 0}
 .note-body blockquote{margin:1.2rem 0;padding:.6rem 1rem;border-left:3px solid var(--ink-3);color:var(--ink-2)}
 /* note page */
 .where{margin:1.8rem 0 0;padding:1rem 1.1rem;border:1px solid var(--ink-3)}.where h2{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
@@ -151,7 +166,7 @@ const CSS = `<style>
 </style>`;
 
 export function buildStudy({ projects, out, shell }) {
-  const page = (root, title, body) => shell({ root, title, body: `${CSS}<main class="study"><div class="wrap">${body}</div></main>` })
+  const page = (root, title, body) => shell({ root, title, body: `${body.includes('class="katex"') ? KATEX_CSS : ""}${CSS}<main class="study"><div class="wrap">${body}</div></main>` })
     .replace('aria-current="page">Experience', ">Experience").replace(`study/index.html">Study`, `study/index.html" aria-current="page">Study`);
   const sampleNote = (x) => (x.sample ? `<p class="sample">Example, written to show how Study is laid out. Not a real study log.</p>` : "");
 
@@ -180,8 +195,8 @@ ${treeOf(p).kids.length ? `<section class="decomp-all"><h2>The decomposition so 
 <h1>${esc(n.title)}</h1><p class="facts"><span><b>${fmt(n.date)}</b></span><span>branch ${n.no} of ${p.notes.length}</span>${n.problems.length ? `<span>${n.problems.length} problems</span>` : ""}${n.focus ? `<span><b>Working on</b> ${esc(n.focus.split(SEP).at(-1))}</span>` : ""}</p>${sampleNote(n)}
 ${n.adds.length ? `<section class="where"><h2>Where this note sits</h2><ul class="decomp">${drawTree(treeOf(p, n), { note: n })}</ul></section>` : ""}
 ${n.problems.length ? problemBlocks(n) : `<div class="note-body">${drafts(n.html)}</div>`}
-${n.decision ? `<p class="decided"><b>Decided</b>${drafts(esc(n.decision))}</p>` : ""}
-${n.next.length ? `<div class="nextup"><b>Next</b><ul>${n.next.map((x) => `<li>${esc(x.split(SEP).join(" → "))}</li>`).join("")}</ul></div>` : ""}
+${n.decision ? `<p class="decided"><b>Decided</b>${drafts(inline(n.decision))}</p>` : ""}
+${n.next.length ? `<div class="nextup"><b>Next</b><ul>${n.next.map((x) => `<li>${inline(x.split(SEP).join(" → "))}</li>`).join("")}</ul></div>` : ""}
 <nav class="walk"><span>${older ? `<a href="../${older.id}/index.html">← ${esc(older.title)}</a>` : ""}</span><a href="../index.html">Back to the tree</a><span>${newer ? `<a href="../${newer.id}/index.html">${esc(newer.title)} →</a>` : ""}</span></nav>`));
     }
   }

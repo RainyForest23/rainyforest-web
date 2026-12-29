@@ -134,7 +134,12 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 .v-open .lab{color:var(--ink-3)}.v-open .vd{border-style:dotted}.v-cond .lab{color:var(--ink-2)}
 .pop{display:none;position:absolute;left:0;top:calc(100% + .35rem);z-index:6;width:min(27rem,82vw);padding:.6rem .8rem;background:var(--bg);border:1px solid var(--ink-2);font-size:var(--step--1);line-height:1.5;color:var(--ink-2);cursor:auto}
 .node:hover .pop,.node:focus .pop{display:block}
-.pop span{display:block}.pop span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.pop>span{display:block}.pop>span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.note-body pre.shiki{background:#0d1411!important;border:1px solid var(--ink-3);padding:.85rem 1rem;overflow-x:auto;font:var(--step--1)/1.6 var(--mono)}
+.note-body :not(pre)>code,.pop code,.lab code,.decided code,.nextup code{font:.88em var(--mono);padding:.04rem .32rem;border:1px solid #2c3833;background:#0d1411;color:var(--ink)}
+.note-body .katex,.pop .katex{font-size:1.02em}.note-body .math-display{margin:1rem 0;overflow-x:auto}
+.note-body h4{margin:1.3rem 0 .3rem;font-size:var(--step-0)}
+.note-body .tne{margin:.5rem 0 0}
 .note-body blockquote{margin:1.2rem 0;padding:.6rem 1rem;border-left:3px solid var(--ink-3);color:var(--ink-2)}
 /* note page */
 .where{margin:1.8rem 0 0;padding:1rem 1.1rem;border:1px solid var(--ink-3)}.where h2{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
@@ -152,11 +157,10 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 <h1>What is an object, really?</h1><p class="facts"><span><b>2026.12.05</b></span><span>branch 2 of 3</span><span><b>Working on</b> Model the world</span></p><p class="sample">Example, written to show how Study is laid out. Not a real study log.</p>
 <section class="where"><h2>Where this note sits</h2><ul class="decomp"><li><span class="nd">Rebuild a data platform's core in plain Python</span><ul><li class="focus"><span class="nd">Model the world</span><ul><li class="new"><span class="nd">Object types</span><i class="tag">new</i></li><li class="new"><span class="nd">Properties</span><i class="tag">new</i></li><li class="new"><span class="nd">Identity</span><i class="tag">new</i></li></ul></li><li><span class="nd">Bring data in</span></li><li><span class="nd">Let people act on it</span></li></ul></li></ul></section>
 <div class="note-body"><p>Tried the obvious version first: a Python <code>dataclass</code> per object type.</p>
-<pre><code class="language-python">@dataclass
-class Aircraft:
-    tail_number: str
-    model: str
-</code></pre>
+<pre class="shiki vitesse-dark" style="background-color:#121212;color:#dbd7caee" tabindex="0"><code><span class="line"><span style="color:#666666">@</span><span style="color:#80A665">dataclass</span></span>
+<span class="line"><span style="color:#CB7676">class</span><span style="color:#5DA994"> Aircraft</span><span style="color:#666666">:</span></span>
+<span class="line"><span style="color:#DBD7CAEE">    tail_number</span><span style="color:#666666">:</span><span style="color:#B8A965"> str</span></span>
+<span class="line"><span style="color:#DBD7CAEE">    model</span><span style="color:#666666">:</span><span style="color:#B8A965"> str</span></span></code></pre>
 <p>It broke as soon as two data sources described the same aircraft with different spellings. The fix is not more fields. It is a <strong>separate idea of identity</strong>: which records are the same thing.</p>
 <table>
 <thead>
