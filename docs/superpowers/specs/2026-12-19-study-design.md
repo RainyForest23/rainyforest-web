@@ -142,7 +142,7 @@ next:                       # 다음에 풀 마디
 - **비밀번호:** 영역마다 `STUDY_PASSWORD_<SLUG>` 또는 키체인 `rainyforest-study/<slug>`(예: `security add-generic-password -s rainyforest-study/python-1d1ps -a study -w`). 12자 이상. 비밀번호가 없는 영역은 올라가지 않는다. 어느 영역에도 없으면 Study는 "공사 중" 그대로다.
 - **한 번 열면:** 그 영역의 열쇠(비밀번호 아님)를 탭의 `sessionStorage`에 두어, 같은 탭에서는 그 영역의 다른 페이지를 다시 묻지 않는다. 틀린 비밀번호는 저장되지 않는다.
 - **공개되는 것:** Study 목록(영역마다 잠긴 카드, `_project.md`에 `listed: false`면 이름도 숨김), 잠금 화면, 페이지 수와 크기. **주소**는 비밀번호에서 만든 무작위 문자열(`study/<12자>/<12자>/`)이라 주제가 드러나지 않는다. 비밀번호를 바꾸면 주소도 바뀐다.
-- **잠금 문구:** `_project.md`의 `guard:`(기본 snake, Python 영역은 python). "A python is coiled around this part of Study. Say the password and it lets go." 여는 중 "Uncoiling…", 틀리면 "It did not let go. That is not the password." (2026-12-29 본인 요청, 공사 중 페이지의 "The snake is on it."과 같은 결)
+- **잠금 문구 (2026-12-29 본인 확정):** 영역의 `_project.md`에 `lock:`(줄마다 한 항목). Python 영역은 "Shh. The snake is learning Python. / It's a little shy about its notes. Whisper the password." 기본값은 "Shh. The snake is studying. / …". 입력칸 placeholder `pssst…`, 버튼 `Slither in`, 틀리면 `Hiss! Wrong password.`, 두 번째부터 `Hisss! Still wrong.`, 맞으면 `Yesss. Come on in.`(잠깐 보인 뒤 열림). 뱀 소리(s)로만 맞춰 따로 풀이할 필요가 없게. 목록 카드는 `Locked · shh`.
 - **안전장치:** 발행 폴더에 읽을 수 있는 Study 페이지(노트 본문의 표식)가 하나라도 있으면 발행이 멈춘다. 암호문 안의 링크도 발행 주소로 다시 써서 확인한다.
 - **한계:** 이미 연 사람은 내용을 가질 수 있다(권한 회수 불가). 비밀번호 강도가 곧 보안이다. 특정한 사람에게만 열 영역은 도메인을 Cloudflare로 옮긴 뒤 Cloudflare Access로 바꾸는 것을 검토한다.
 - 코드: `concept-spike/study/publish-study.mjs`, `publish.mjs`가 부른다.

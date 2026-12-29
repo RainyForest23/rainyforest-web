@@ -10,6 +10,7 @@
 //       security add-generic-password -s rainyforest-study/<slug> -a study -w
 //   An area without a password is not published. At least 12 characters: the ciphertext is public.
 //
+//   The lock page's words come from the area's _project.md ("lock:", one entry per line); the snake has a default.
 //   What stays readable: the Study list (each area as a locked card; its name unless _project.md says listed: false),
 //   the lock pages, and the size and number of pages. Page addresses are random strings derived from the password,
 //   so they do not reveal what a note is about. They change when the password changes.
@@ -62,34 +63,38 @@ const lockScript = (payload) => `<script>
 (async () => {
   const P = ${JSON.stringify(payload)}, ITER = ${ITER};
   const raw = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b64 = (u8) => btoa(String.fromCharCode(...u8));
-  const slot = "study-key:" + P.area + ":" + P.salt, msg = document.getElementById("msg"), form = document.getElementById("lock");
+  const slot = "study-key:" + P.area + ":" + P.salt, msg = document.getElementById("msg"), form = document.getElementById("lock"), button = form.querySelector("button");
+  let misses = 0;
   const open = async (key, keep) => {
     const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(P.iv) }, key, raw(P.data)));
-    if (keep) try { sessionStorage.setItem(slot, b64(new Uint8Array(await crypto.subtle.exportKey("raw", key)))); } catch {}
+    if (keep) {
+      try { sessionStorage.setItem(slot, b64(new Uint8Array(await crypto.subtle.exportKey("raw", key)))); } catch {}
+      msg.textContent = "Yesss. Come on in."; await new Promise((done) => setTimeout(done, 650));
+    }
     // replacing a page that is still loading would append to it instead, so wait until it has loaded
     if (document.readyState !== "complete") await new Promise((done) => addEventListener("load", done, { once: true }));
     document.open(); document.write(html); document.close();
   };
   let saved = null; try { saved = sessionStorage.getItem(slot); } catch {}
   if (saved) {
-    msg.textContent = "Uncoiling…";
     try { return await open(await crypto.subtle.importKey("raw", raw(saved), "AES-GCM", true, ["decrypt"]), false); }
-    catch { try { sessionStorage.removeItem(slot); } catch {} msg.textContent = ""; }
+    catch { try { sessionStorage.removeItem(slot); } catch {} }
   }
   form.addEventListener("submit", async (e) => {
-    e.preventDefault(); msg.textContent = "Uncoiling…";
+    e.preventDefault(); msg.textContent = ""; button.disabled = true;
     try {
       const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(document.getElementById("pw").value), "PBKDF2", false, ["deriveKey"]);
       const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: raw(P.salt), iterations: ITER }, base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
       await open(key, true);
-    } catch { msg.textContent = "It did not let go. That is not the password."; }
+    } catch { misses++; msg.textContent = misses > 1 ? "Hisss! Still wrong." : "Hiss! Wrong password."; button.disabled = false; }
   });
 })();
 </script>`;
-// the words on a lock: the area's guard (_project.md "guard:", a snake unless it says otherwise) is coiled around it
-const lockMain = (listHref, name, guard) => `<main class="study"><div class="wrap"><p class="crumb"><span><a href="${listHref}">Study</a> / Locked</span></p>
-<h1>${esc(name)}</h1><p class="lead">A ${esc(guard)} is coiled around this part of Study.<br>Say the password and it lets go.</p>
-<form id="lock" style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem;max-width:30rem"><input id="pw" type="password" autocomplete="current-password" aria-label="Password" required style="flex:1 1 12rem;min-width:0;padding:.55rem .7rem;background:#0a0f0d;color:#e6ebe4;border:1px solid #5d6b64;font:inherit"><button style="padding:.55rem 1rem;background:#e6ebe4;color:#0a0f0d;border:0;font:inherit;font-weight:600;cursor:pointer">Open</button></form>
+// the words on a lock: the area's own (_project.md "lock:", one line per entry), or the snake's default
+const DEFAULT_LOCK = ["Shh. The snake is studying.", "It's a little shy about its notes. Whisper the password."];
+const lockMain = (listHref, name, lines) => `<main class="study"><div class="wrap"><p class="crumb"><span><a href="${listHref}">Study</a> / Locked</span></p>
+<h1>${esc(name)}</h1><p class="lead">${lines.map(esc).join("<br>")}</p>
+<form id="lock" style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem;max-width:30rem"><input id="pw" type="password" autocomplete="current-password" aria-label="Password" placeholder="pssst…" required style="flex:1 1 12rem;min-width:0;padding:.55rem .7rem;background:#0a0f0d;color:#e6ebe4;border:1px solid #5d6b64;font:inherit"><button style="padding:.55rem 1rem;background:#e6ebe4;color:#0a0f0d;border:0;font:inherit;font-weight:600;cursor:pointer">Slither in</button></form>
 <p id="msg" role="status" style="min-height:1.6em;font-size:.84rem;margin-top:.6rem"></p></div></main>`;
 const asLock = (html, main, script) => html
   .replace(/<title>[\s\S]*?<\/title>/, "<title>Study — Rainyforest</title>")
@@ -123,7 +128,7 @@ export async function publishStudy({ HERE, OUT, notes }) {
     const list = read("study/notes.html");
     write("study/index.html", finish(relink(list, "study/notes.html", "study/index.html", map), "study/index.html").replace(/<main class="study">[\s\S]*<\/main>/, `<main class="study"><div class="wrap"><p class="crumb"><span>Study</span></p><h1>Study</h1>
 <p class="lead">One project at a time, written up as I go. Each note takes one more step in breaking a problem down. Every area is private, and each has its own password.</p>
-<div class="projects">${areas.map((a) => `<a class="proj" href="${a.id}/index.html"><div><h2>${a.listed === false ? "A private area" : esc(a.title)}</h2><p class="q">Locked · a ${esc(a.guard || "snake")} is coiled around it</p></div></a>`).join("")}</div></div></main>`));
+<div class="projects">${areas.map((a) => `<a class="proj" href="${a.id}/index.html"><div><h2>${a.listed === false ? "A private area" : esc(a.title)}</h2><p class="q">Locked · shh</p></div></a>`).join("")}</div></div></main>`));
 
     // every page of every area, sealed with that area's key
     let pages = 0;
@@ -132,7 +137,7 @@ export async function publishStudy({ HERE, OUT, notes }) {
       for (const [from, to] of map) {
         if (!from.startsWith(`study/${a.slug}/`)) continue;
         const html = finish(relink(read(from), from, to, map), to), sealed = await seal(key, html);
-        write(to, asLock(html, lockMain(posix.relative(posix.dirname(to), "study/index.html"), name, a.guard || "snake"), lockScript({ area: a.id, salt: b64(salt), ...sealed })));
+        write(to, asLock(html, lockMain(posix.relative(posix.dirname(to), "study/index.html"), name, [].concat(a.lock || DEFAULT_LOCK)), lockScript({ area: a.id, salt: b64(salt), ...sealed })));
         pages++;
       }
     }
