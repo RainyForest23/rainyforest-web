@@ -32,6 +32,9 @@ function passwordFor(slug) {
 }
 // Clean addresses online: a link to "x/index.html" becomes "x/". GitHub Pages and Cloudflare serve a folder's
 // index.html for "x/". The mock pages keep the full file names so they can be opened from disk.
+// the tab icon, from a page at `rel` (files at the site's root)
+export const iconLinks = (rel) => { const up = "../".repeat(rel.split("/").length - 1);
+  return `<link rel="icon" href="${up}favicon.svg" type="image/svg+xml"><link rel="icon" href="${up}favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="${up}apple-touch-icon.png">`; };
 export const cleanLinks = (html) => html
   .replace(/(["'])((?:\.\.\/|[\w.-]+\/)+)index\.html(#[\w-]*)?\1/g, "$1$2$3$1")
   .replace(/href="index\.html(#[\w-]*)?"/g, 'href="./$1"');
@@ -147,7 +150,7 @@ export async function publishStudy({ HERE, OUT, notes }) {
   const plain = mkdtempSync(join(tmpdir(), "rainyforest-study-plain-"));
   try {
     execFileSync("node", [join(HERE, "build-pages.mjs")], { cwd: HERE, env: { ...process.env, STUDY_NOTES: notes, STUDY_OUT: plain }, stdio: "ignore" });
-    const read = (rel) => readFileSync(join(plain, rel), "utf8").replace("<head>", '<head><meta name="robots" content="noindex">');
+    const read = (rel) => readFileSync(join(plain, rel), "utf8").replace("<head>", `<head><meta name="robots" content="noindex">${iconLinks(map.get(rel) || rel)}`);
     // what publish.mjs does to every other page: CV points at the PDF, the language link goes (no Korean Study yet)
     const finish = (html, to) => cleanLinks(html).replace(/<li><a href="#">CV<\/a><\/li>/, `<li><a href="${posix.relative(posix.dirname(to), "woorim-shin-cv.pdf")}">CV</a></li>`).replace(/\s*<a class="lang" href="#"[^>]*>[^<]*<\/a>/, "");
 

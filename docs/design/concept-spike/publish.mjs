@@ -11,7 +11,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { cleanLinks, publishStudy } from "./study/publish-study.mjs";
+import { cleanLinks, iconLinks, publishStudy } from "./study/publish-study.mjs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,13 +48,13 @@ for (const page of pages) {
   html = html
     .replace(/<li><a href="#">CV<\/a><\/li>/, `<li><a href="${up}woorim-shin-cv.pdf">CV</a></li>`)
     .replace(/\s*<a class="lang" href="#"[^>]*>[^<]*<\/a>/, "")                  // no Korean version yet
-    .replace("<head>", '<head><meta name="robots" content="noindex">');
+    .replace("<head>", `<head><meta name="robots" content="noindex">${iconLinks(page)}`);
   if (/href="#"(?! *class="me")/.test(html.replace(/<a class="me" href="#">/g, ""))) throw new Error(`${page}: a link still goes nowhere`);
   html = cleanLinks(html);                                                       // "work/index.html" → "work/"
   mkdirSync(dirname(join(OUT, page)), { recursive: true });
   writeFileSync(join(OUT, page), html);
 }
-for (const file of ["forest.js", "soon.js"]) cpSync(join(HERE, file), join(OUT, file));
+for (const file of ["forest.js", "soon.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) cpSync(join(HERE, file), join(OUT, file));
 cpSync(join(REPO, "public", "cv", "woorim-shin-cv.pdf"), join(OUT, "woorim-shin-cv.pdf"));
 for (const slug of DECKS) cpSync(join(HERE, "keynotes", slug), join(OUT, "keynotes", slug), { recursive: true, filter: (p) => !/(captions|deck)\.json$/.test(p) && p !== join(HERE, "keynotes", slug, "index.html") });   // each deck: the prepared Keynote export if there is one, its poster and stills
 writeFileSync(join(OUT, ".nojekyll"), "");
