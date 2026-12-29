@@ -29,7 +29,7 @@ export function loadStudy(dir) {
     const notes = readdirSync(pdir).filter((f) => f.endsWith(".md") && !f.startsWith("_")).map((f) => {
       const { meta, body } = read(join(pdir, f));
       const date = String(meta.date instanceof Date ? meta.date.toISOString().slice(0, 10) : meta.date);
-      return { id: basename(f, ".md"), title: meta.title, date, focus: meta.focus || "", adds: meta.adds || [], decision: meta.decision, next: meta.next || [], sample: !!meta.sample, html: md(body) };
+      return { id: basename(f, ".md"), title: meta.title, date, focus: meta.focus || "", adds: meta.adds || [], decision: meta.decision, next: meta.next || [], problems: meta.problems || [], sample: !!meta.sample, md: body, html: md(body) };
     }).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     notes.forEach((n, i) => (n.no = i + 1));
     const started = head.meta.started instanceof Date ? head.meta.started.toISOString().slice(0, 10) : String(head.meta.started || notes[0]?.date || "");
@@ -56,6 +56,28 @@ const drawTree = (node, { note = null, link = null } = {}) => {
   const by = link && node.by ? ` <a class="by" href="${link(node.by)}">${node.by.date.slice(5).replace("-", ".")}</a>` : "";
   return `<li${cls ? ` class="${cls}"` : ""}><span class="nd">${esc(node.name)}</span>${tag}${by}${node.kids.length ? `<ul>${node.kids.map((k) => drawTree(k, { note, link })).join("")}</ul>` : ""}</li>`;
 };
+// "[Draft]" in a note marks a line written by AI and not yet reviewed
+const drafts = (html) => html.replace(/\[Draft\]/g, '<span class="draft">[Draft]</span>');
+const VERDICT = { AC: ["ac", "AC"], dropped: ["dropped", "dropped"], TLE: ["bad", "TLE"], WA: ["bad", "WA"], RE: ["bad", "error"], open: ["open", "not tried"], idea: ["idea", ""] };
+// one problem's decomposition, kept short: a line per candidate with its verdict. Cost, result and the reason it was
+// kept or dropped appear only when the reader points at a line (or taps it, or reaches it with the keyboard)
+function problemTree(pr) {
+  const pop = (pairs) => { const rows = pairs.filter(([, v]) => v); return rows.length ? `<span class="pop" role="tooltip">${rows.map(([k, v]) => `<span><i class="k">${k}</i>${drafts(esc(v))}</span>`).join("")}</span>` : ""; };
+  const line = (c) => { const [cls, word] = VERDICT[c.verdict] || ["idea", c.verdict || ""];
+    const kids = (pr.candidates || []).filter((k) => k.parent === c.id);
+    return `<li class="v-${cls}"><span class="node" tabindex="0"><b class="cid">${esc(c.id)}</b><span class="lab">${esc(c.label)}</span>${word ? `<i class="vd">${word}</i>` : ""}${pop([["cost", c.cost], ["result", c.result], [c.verdict === "AC" ? "note" : "why", c.why], ["snag", c.snag]])}</span>${kids.length ? `<ol>${kids.map(line).join("")}</ol>` : ""}</li>`; };
+  return `<div class="ptree"><p class="hint">Point at a line for its cost and why.</p><ol>${pr.conditions ? `<li class="v-cond"><span class="node" tabindex="0"><b class="cid">·</b><span class="lab">Conditions</span>${pop([["", pr.conditions]])}</span></li>` : ""}${(pr.candidates || []).filter((c) => !c.parent).map(line).join("")}</ol></div>`;
+}
+// a day's note with problems: the text under each "## " heading belongs to the problem in the same place in the list
+function problemBlocks(n) {
+  const parts = n.md.split(/^(?=## )/m), intro = parts[0].startsWith("## ") ? "" : parts.shift();
+  return (intro.trim() ? `<div class="note-body">${drafts(md(intro))}</div>` : "") + parts.map((part, i) => {
+    const pr = n.problems[i] || {}, [head, ...rest] = part.split("\n");
+    const facts = [pr.platform, pr.number ? `#${pr.number}` : "", pr.level, `help: ${pr.help || "not recorded"}`].filter(Boolean).map(esc).join(" · ");
+    const links = [pr.link ? `<a href="${esc(pr.link)}">Problem ↗</a>` : "", pr.code ? `<a href="${esc(pr.code)}">My code ↗</a>` : ""].filter(Boolean).join("");
+    return `<section class="prob"><h2>${esc(head.replace(/^##\s*/, ""))}</h2><p class="pinfo"><span>${facts}</span>${links}</p>${problemTree(pr)}<div class="note-body">${drafts(md(rest.join("\n")))}</div></section>`;
+  }).join("");
+}
 const twigs = (n) => `<span class="twigs" aria-label="${n} new parts">${"<i></i>".repeat(Math.min(n, 8))}</span>`;
 const fmt = (d) => d.replace(/-/g, ".");
 
@@ -95,6 +117,25 @@ const CSS = `<style>
 .decomp li.new>.nd{color:var(--ink);font-weight:600}.decomp li.focus>.nd{border-bottom:2px solid var(--snake)}
 .decomp .tag{font:normal .7rem var(--mono);color:var(--bg);background:var(--snake);padding:.05rem .35rem;margin-left:.5rem;vertical-align:.1em}
 .decomp .by{font:.75rem var(--mono);color:var(--ink-3);margin-left:.5rem;text-decoration:none}.decomp .by:hover{color:var(--ink)}
+/* one problem in a day's note */
+.prob{margin-top:3rem;padding-top:1.6rem;border-top:1px dotted var(--ink-3)}.study .prob h2{margin:0;font-size:clamp(1.3rem,1rem + 1vw,1.75rem);letter-spacing:-.02em}
+.pinfo{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;margin:.5rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}.pinfo a{color:var(--ink-2)}
+.note-body h3{margin:1.8rem 0 .5rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--snake)}
+.ptree{margin:1.1rem 0 0;max-width:44rem;padding:.75rem 1rem .85rem;border:1px solid var(--ink-3)}
+.ptree .hint{margin:0 0 .45rem;font:.72rem var(--mono);color:var(--ink-3)}
+.ptree ol{list-style:none;margin:0;padding:0}.ptree ol ol{margin-left:.85rem;padding-left:1rem;border-left:2px dotted var(--ink-3)}
+.ptree li{padding:.16rem 0}
+.node{position:relative;display:inline-flex;align-items:baseline;gap:.55rem;cursor:help;outline:none}
+.node .cid{min-width:2.2em;font:600 var(--step--1) var(--mono);color:var(--ink-3)}
+.node .lab{color:var(--ink)}.node:hover .lab,.node:focus .lab{text-decoration:underline dotted;text-underline-offset:.25em}
+.vd{font:normal .7rem var(--mono);padding:.02rem .4rem;border:1px solid var(--ink-3);color:var(--ink-3)}
+.v-ac .vd{color:var(--bg);background:var(--snake);border-color:var(--snake)}
+.v-dropped .lab{color:var(--ink-2)}.v-bad .vd{color:#d2654e;border-color:#d2654e}
+.v-open .lab{color:var(--ink-3)}.v-open .vd{border-style:dotted}.v-cond .lab{color:var(--ink-2)}
+.pop{display:none;position:absolute;left:0;top:calc(100% + .35rem);z-index:6;width:min(27rem,82vw);padding:.6rem .8rem;background:var(--bg);border:1px solid var(--ink-2);font-size:var(--step--1);line-height:1.5;color:var(--ink-2);cursor:auto}
+.node:hover .pop,.node:focus .pop{display:block}
+.pop span{display:block}.pop span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.note-body blockquote{margin:1.2rem 0;padding:.6rem 1rem;border-left:3px solid var(--ink-3);color:var(--ink-2)}
 /* note page */
 .where{margin:1.8rem 0 0;padding:1rem 1.1rem;border:1px solid var(--ink-3)}.where h2{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .note-body{margin-top:2rem;max-width:44rem}.note-body pre{overflow-x:auto;padding:.8rem 1rem;border:1px solid var(--ink-3);font:var(--step--1)/1.5 var(--mono)}
@@ -120,7 +161,7 @@ export function buildStudy({ projects, out, shell }) {
 <p class="lead">One project at a time, written up as I go. Each project starts from one problem, and each dated note takes one more step in breaking it down.</p>
 <div class="projects">${projects.map((p) => `<a class="proj" href="${p.slug}/index.html"><div><h2>${esc(p.title)}</h2><p class="q">${esc(p.question)}</p></div>
 <span class="when">${fmt(p.started)} – ${fmt(p.notes.at(-1).date)}</span>
-<span class="mini"><span class="sapling" aria-hidden="true">${p.notes.map((n) => `<i style="height:${0.5 + Math.min(n.adds.length, 6) * 0.18}rem"></i>`).join("")}</span>${p.notes.length} notes · latest: ${esc(p.notes.at(-1).title)}</span></a>`).join("")}</div>
+<span class="mini"><span class="sapling" aria-hidden="true">${p.notes.map((n) => `<i style="height:${0.5 + Math.min(n.adds.length || n.problems.length, 6) * 0.18}rem"></i>`).join("")}</span>${p.notes.length} notes · latest: ${esc(p.notes.at(-1).title)}</span></a>`).join("")}</div>
 <section class="recent"><h2>Latest notes</h2><ol>${recent.map(({ p, n }) => `<li><span class="d">${fmt(n.date)}</span><span><a href="${p.slug}/${n.id}/index.html">${esc(n.title)}</a><span class="p">${esc(p.title)}</span></span></li>`).join("")}</ol></section>`));
 
   for (const p of projects) {
@@ -129,17 +170,17 @@ export function buildStudy({ projects, out, shell }) {
     out(`study/${p.slug}/index.html`, page("../../", p.title, `<p class="crumb"><span><a href="../notes.html">Study</a> / ${esc(p.title)}</span></p>
 <h1>${esc(p.title)}</h1><p class="lead">${esc(p.question)}</p>${sampleNote(p)}
 <p class="facts"><span><b>Decision it serves</b> ${esc(p.decision)}</span><span><b>Notes</b> ${p.notes.length}</span><span><b>Since</b> ${fmt(p.started)}</span></p>
-<ol class="tree" reversed>${[...p.notes].reverse().map((n, i) => `<li class="${i % 2 ? "r" : "l"}"><a class="branch" href="${link(n)}"><span class="d">${fmt(n.date)} · #${n.no}</span><h3>${esc(n.title)}</h3>${n.decision ? `<p class="dec">${esc(n.decision)}</p>` : ""}${twigs(n.adds.length)}</a></li>`).join("")}</ol>
+<ol class="tree" reversed>${[...p.notes].reverse().map((n, i) => `<li class="${i % 2 ? "r" : "l"}"><a class="branch" href="${link(n)}"><span class="d">${fmt(n.date)} · #${n.no}</span><h3>${esc(n.title)}</h3>${n.problems.length ? `<p class="dec">${n.problems.map((pr) => esc(`${pr.number} ${pr.title}`)).join(" · ")}</p>` : n.decision ? `<p class="dec">${esc(n.decision)}</p>` : ""}${twigs(n.adds.length || n.problems.length)}</a></li>`).join("")}</ol>
 <p class="seed">${fmt(p.started)} · root: ${esc(p.root)}</p>
-<section class="decomp-all"><h2>The decomposition so far</h2><p>Every part named in the notes, with the note that added it.</p><ul class="decomp">${drawTree(treeOf(p), { link })}</ul></section>`));
+${treeOf(p).kids.length ? `<section class="decomp-all"><h2>The decomposition so far</h2><p>Every part named in the notes, with the note that added it.</p><ul class="decomp">${drawTree(treeOf(p), { link })}</ul></section>` : ""}`));
     // each note
     for (const n of p.notes) {
       const older = p.notes[n.no - 2], newer = p.notes[n.no];
       out(`study/${p.slug}/${n.id}/index.html`, page("../../../", n.title, `<p class="crumb"><span><a href="../../notes.html">Study</a> / <a href="../index.html">${esc(p.title)}</a> / ${fmt(n.date)}</span></p>
-<h1>${esc(n.title)}</h1><p class="facts"><span><b>${fmt(n.date)}</b></span><span>branch ${n.no} of ${p.notes.length}</span>${n.focus ? `<span><b>Working on</b> ${esc(n.focus.split(SEP).at(-1))}</span>` : ""}</p>${sampleNote(n)}
-<section class="where"><h2>Where this note sits</h2><ul class="decomp">${drawTree(treeOf(p, n), { note: n })}</ul></section>
-<div class="note-body">${n.html}</div>
-${n.decision ? `<p class="decided"><b>Decided</b>${esc(n.decision)}</p>` : ""}
+<h1>${esc(n.title)}</h1><p class="facts"><span><b>${fmt(n.date)}</b></span><span>branch ${n.no} of ${p.notes.length}</span>${n.problems.length ? `<span>${n.problems.length} problems</span>` : ""}${n.focus ? `<span><b>Working on</b> ${esc(n.focus.split(SEP).at(-1))}</span>` : ""}</p>${sampleNote(n)}
+${n.adds.length ? `<section class="where"><h2>Where this note sits</h2><ul class="decomp">${drawTree(treeOf(p, n), { note: n })}</ul></section>` : ""}
+${n.problems.length ? problemBlocks(n) : `<div class="note-body">${drafts(n.html)}</div>`}
+${n.decision ? `<p class="decided"><b>Decided</b>${drafts(esc(n.decision))}</p>` : ""}
 ${n.next.length ? `<div class="nextup"><b>Next</b><ul>${n.next.map((x) => `<li>${esc(x.split(SEP).join(" → "))}</li>`).join("")}</ul></div>` : ""}
 <nav class="walk"><span>${older ? `<a href="../${older.id}/index.html">← ${esc(older.title)}</a>` : ""}</span><a href="../index.html">Back to the tree</a><span>${newer ? `<a href="../${newer.id}/index.html">${esc(newer.title)} →</a>` : ""}</span></nav>`));
     }

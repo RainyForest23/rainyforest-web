@@ -126,6 +126,16 @@ next:                       # 다음에 풀 마디
 4. **견본 삭제.** 실제 첫 프로젝트가 들어오면 `study/sample/`과 그 생성물을 지운다(이 저장소의 `build-pages.mjs` 기본 경로도 함께).
 5. (나중) 한국어판. 설명글처럼 `ko/`에 둘지는 정하지 않았다.
 
+## 6.1 첫 실제 프로젝트: Python (2026-12-29)
+
+- **노트 폴더:** `~/Desktop/github/study-notes/` (레포 밖, 아직 git 아님). 프로젝트 `python-1d1ps/`. 원본은 공개 레포 `RainyForest23/1D1PS`(LeetHub가 GitHub에 먼저 올리므로 로컬은 pull 해서 읽는다). 하루에 노트 하나, 영어(영어 코딩 인터뷰 대비).
+- **목적 (본인):** 문제를 풀며 떠올린 여러 풀이와 그 판단을 남겨, 문제마다의 분해(Decomp)를 구조로 남긴다. 그래서 이 프로젝트의 중심은 개념 사전이 아니라 **문제 안의 분해 나무**다: 조건 → 후보 풀이(아이디어, 비용, 판정, 버린 이유) → 남은 길.
+- **노트 머리말:** `problems[]`마다 `platform, number, title, level, link, code, help(도움 수준), conditions, candidates[{id, parent?, label, cost, verdict(AC/dropped/TLE/WA/open/idea), result, why, snag}]`. 본문은 문제마다 `## ` 제목 하나와 그 아래 다섯 항목(Approach / Algorithms, data structures, syntax / Code / What I learned). 본문의 `## ` 순서가 `problems[]` 순서와 맞아야 한다.
+- **기록 보존:** 주석 문장은 원문 그대로(철자 포함). 코드 블록은 원래 코드를 주석까지 그대로 옮기고, 주석 속 설명 문장은 해당 항목에 한 번 더 둔다. AI가 쓴 줄(조건 정리, 시도하지 않은 후보, Review)은 `[Draft]`.
+- **분해 나무 화면:** 기본은 한 줄씩(번호, 후보 이름, 판정 표시). 비용·결과·버린 이유는 그 줄에 마우스를 올리거나 누르거나 키보드로 갈 때만 뜬다(2026-12-29 본인 요청: 정보가 너무 많음).
+- **온톨로지는 미룸:** Tool·Technique·Pitfall 사전은 2주 써 본 뒤, 실제로 그런 질문을 던지게 되면 객체로 올린다. 떠올릴 신호와 정의는 AI가 쓰지 않는다.
+- **빌드:** `STUDY_NOTES`를 주면 Study 페이지를 레포 밖(`STUDY_OUT`, 기본은 시스템 임시 폴더의 `rainyforest-study/`)에 쓴다. 레포 안을 가리키면 빌드가 멈춘다. `.gitignore`가 견본 말고는 `study/*/`를 막는다. (6절 남은 일 1번 해결)
+
 ## 7. 확인 방법
 
 - 견본으로 보기: `cd docs/design/concept-spike && node build-pages.mjs && open study/notes.html`

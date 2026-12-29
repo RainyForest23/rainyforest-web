@@ -2,3 +2,8 @@
 *.v[0-9].*
 # prepared Keynote decks: too large for the repository (see keynotes/prepare-deck.mjs)
 keynotes/*/deck/
+# Study pages built from real notes must never land here (see docs/superpowers/specs/2026-12-19-study-design.md).
+# Only the sample and its pages are tracked.
+study/*/
+!study/sample/
+!study/foundry-in-python/

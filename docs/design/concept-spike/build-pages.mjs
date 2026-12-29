@@ -3,8 +3,9 @@
 //   work/<slug>/index.html          the write-up: the same eight steps for every experience (spec §7.2)
 // The visual explanation of an experience lives at work/<slug>/story/index.html and is built by its own script.
 // Run: node build-pages.mjs
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as EN from "./writeups/en.mjs";
 import * as KO from "./writeups/ko.mjs";
@@ -313,7 +314,15 @@ if (process.env.KEYNOTE_REVIEW) {
         (see there). This plain copy is for looking at locally. Notes themselves must not be written into this
         public repository; where they live is still to be decided ---- */
 // Study: projects and dated notes (study/pages.mjs). Notes come from STUDY_NOTES, or the sample in this repository
-buildStudy({ projects: loadStudy(process.env.STUDY_NOTES || join(HERE, "study", "sample")), out, shell });
+// Real notes are written outside this public repository: to STUDY_OUT, or a folder in the system's temporary directory
+const STUDY_NOTES = process.env.STUDY_NOTES;
+const studyOut = !STUDY_NOTES ? out : (() => {
+  const dir = resolve(process.env.STUDY_OUT || join(tmpdir(), "rainyforest-study")), repo = resolve(HERE, "..", "..", "..");
+  if ((dir + "/").startsWith(repo + "/")) throw new Error(`STUDY_OUT is inside the public repository (${dir}); real notes must be built outside it`);
+  mkdirSync(dir, { recursive: true }); cpSync(join(HERE, "forest.js"), join(dir, "forest.js"));
+  return (path, html) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), html); console.log("wrote (outside the repository)", join(dir, path)); };
+})();
+buildStudy({ projects: loadStudy(STUDY_NOTES || join(HERE, "study", "sample")), out: studyOut, shell });
 
 /* ---- work index ---- */
 const lanes = [...new Set(EXPERIENCES.map((e) => e.lane))];

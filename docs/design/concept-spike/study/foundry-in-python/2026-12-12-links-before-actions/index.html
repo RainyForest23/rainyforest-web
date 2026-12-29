@@ -117,6 +117,25 @@ footer{padding:1.5rem var(--gutter) 3rem;color:var(--ink-3);font-size:var(--step
 .decomp li.new>.nd{color:var(--ink);font-weight:600}.decomp li.focus>.nd{border-bottom:2px solid var(--snake)}
 .decomp .tag{font:normal .7rem var(--mono);color:var(--bg);background:var(--snake);padding:.05rem .35rem;margin-left:.5rem;vertical-align:.1em}
 .decomp .by{font:.75rem var(--mono);color:var(--ink-3);margin-left:.5rem;text-decoration:none}.decomp .by:hover{color:var(--ink)}
+/* one problem in a day's note */
+.prob{margin-top:3rem;padding-top:1.6rem;border-top:1px dotted var(--ink-3)}.study .prob h2{margin:0;font-size:clamp(1.3rem,1rem + 1vw,1.75rem);letter-spacing:-.02em}
+.pinfo{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;margin:.5rem 0 0;font:var(--step--1) var(--mono);color:var(--ink-3)}.pinfo a{color:var(--ink-2)}
+.note-body h3{margin:1.8rem 0 .5rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--snake)}
+.ptree{margin:1.1rem 0 0;max-width:44rem;padding:.75rem 1rem .85rem;border:1px solid var(--ink-3)}
+.ptree .hint{margin:0 0 .45rem;font:.72rem var(--mono);color:var(--ink-3)}
+.ptree ol{list-style:none;margin:0;padding:0}.ptree ol ol{margin-left:.85rem;padding-left:1rem;border-left:2px dotted var(--ink-3)}
+.ptree li{padding:.16rem 0}
+.node{position:relative;display:inline-flex;align-items:baseline;gap:.55rem;cursor:help;outline:none}
+.node .cid{min-width:2.2em;font:600 var(--step--1) var(--mono);color:var(--ink-3)}
+.node .lab{color:var(--ink)}.node:hover .lab,.node:focus .lab{text-decoration:underline dotted;text-underline-offset:.25em}
+.vd{font:normal .7rem var(--mono);padding:.02rem .4rem;border:1px solid var(--ink-3);color:var(--ink-3)}
+.v-ac .vd{color:var(--bg);background:var(--snake);border-color:var(--snake)}
+.v-dropped .lab{color:var(--ink-2)}.v-bad .vd{color:#d2654e;border-color:#d2654e}
+.v-open .lab{color:var(--ink-3)}.v-open .vd{border-style:dotted}.v-cond .lab{color:var(--ink-2)}
+.pop{display:none;position:absolute;left:0;top:calc(100% + .35rem);z-index:6;width:min(27rem,82vw);padding:.6rem .8rem;background:var(--bg);border:1px solid var(--ink-2);font-size:var(--step--1);line-height:1.5;color:var(--ink-2);cursor:auto}
+.node:hover .pop,.node:focus .pop{display:block}
+.pop span{display:block}.pop span + span{margin-top:.3rem}.pop .k{display:block;font:normal .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.note-body blockquote{margin:1.2rem 0;padding:.6rem 1rem;border-left:3px solid var(--ink-3);color:var(--ink-2)}
 /* note page */
 .where{margin:1.8rem 0 0;padding:1rem 1.1rem;border:1px solid var(--ink-3)}.where h2{margin:0 0 .6rem;font:600 var(--step--1) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .note-body{margin-top:2rem;max-width:44rem}.note-body pre{overflow-x:auto;padding:.8rem 1rem;border:1px solid var(--ink-3);font:var(--step--1)/1.5 var(--mono)}
