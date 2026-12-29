@@ -173,7 +173,7 @@ export function buildStudy({ projects, out, shell }) {
   // the list
   const recent = projects.flatMap((p) => p.notes.map((n) => ({ p, n }))).sort((a, b) => b.n.date.localeCompare(a.n.date)).slice(0, 8);
   out("study/notes.html", page("../", "Study", `<p class="crumb"><span>Study</span></p><h1>Study</h1>
-<p class="lead">One project at a time, written up as I go. Each project starts from one problem, and each dated note takes one more step in breaking it down.</p>
+<p class="lead">Deep dives into topics I'm curious about, written up as I go.</p>
 <div class="projects">${projects.map((p) => `<a class="proj" href="${p.slug}/index.html"><div><h2>${esc(p.title)}</h2><p class="q">${esc(p.question)}</p></div>
 <span class="when">${fmt(p.started)} – ${fmt(p.notes.at(-1).date)}</span>
 <span class="mini"><span class="sapling" aria-hidden="true">${p.notes.map((n) => `<i style="height:${0.5 + Math.min(n.adds.length || n.problems.length, 6) * 0.18}rem"></i>`).join("")}</span>${p.notes.length} notes · latest: ${esc(p.notes.at(-1).title)}</span></a>`).join("")}</div>

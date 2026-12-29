@@ -163,7 +163,7 @@ export async function publishStudy({ HERE, OUT, notes }) {
     // the list: one locked card per published area. Nothing of the notes themselves
     const list = read("study/notes.html");
     write("study/index.html", finish(relink(list, "study/notes.html", "study/index.html", map), "study/index.html").replace(/<main class="study">[\s\S]*<\/main>/, `<main class="study"><div class="wrap"><p class="crumb"><span>Study</span></p><h1>Study</h1>
-<p class="lead">One project at a time, written up as I go. Each note takes one more step in breaking a problem down. Every area is private, and each has its own password.</p>
+<p class="lead">Deep dives into topics I'm curious about, written up as I go.</p>
 <div class="projects">${areas.map((a) => `<a class="proj" href="${a.id}/index.html"><div><h2>${a.listed === false ? "A private area" : esc(a.title)}</h2><p class="q">Locked · shh</p></div></a>`).join("")}</div></div></main>`));
 
     // every page of every area, sealed with that area's key
