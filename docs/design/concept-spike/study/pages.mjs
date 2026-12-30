@@ -192,7 +192,7 @@ ${treeOf(p).kids.length ? `<section class="decomp-all"><h2>The decomposition so 
     for (const n of p.notes) {
       const older = p.notes[n.no - 2], newer = p.notes[n.no];
       out(`study/${p.slug}/${n.id}/index.html`, page("../../../", n.title, `<p class="crumb"><span><a href="../../notes.html">Study</a> / <a href="../index.html">${esc(p.title)}</a> / ${fmt(n.date)}</span></p>
-<h1>${esc(n.title)}</h1><p class="facts"><span><b>${fmt(n.date)}</b></span><span>branch ${n.no} of ${p.notes.length}</span>${n.problems.length ? `<span>${n.problems.length} problems</span>` : ""}${n.focus ? `<span><b>Working on</b> ${esc(n.focus.split(SEP).at(-1))}</span>` : ""}</p>${sampleNote(n)}
+<h1>${esc(n.title)}</h1><p class="facts"><span><b>${fmt(n.date)}</b></span><span>branch ${n.no} of ${p.notes.length}</span>${n.problems.length ? `<span>${n.problems.length} problem${n.problems.length > 1 ? "s" : ""}</span>` : ""}${n.focus ? `<span><b>Working on</b> ${esc(n.focus.split(SEP).at(-1))}</span>` : ""}</p>${sampleNote(n)}
 ${n.adds.length ? `<section class="where"><h2>Where this note sits</h2><ul class="decomp">${drawTree(treeOf(p, n), { note: n })}</ul></section>` : ""}
 ${n.problems.length ? problemBlocks(n) : `<div class="note-body">${drafts(n.html)}</div>`}
 ${n.decision ? `<p class="decided"><b>Decided</b>${drafts(inline(n.decision))}</p>` : ""}
